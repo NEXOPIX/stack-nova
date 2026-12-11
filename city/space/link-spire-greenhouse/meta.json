@@ -1,0 +1,47 @@
+{
+ "id": "link.world.space.spire-greenhouse",
+ "w": 372,
+ "h": 334,
+ "states": 2,
+ "origin": [
+  524.5,
+  -227.8
+ ],
+ "ground": [
+  524.5,
+  5.2
+ ],
+ "unitPx": 73.678,
+ "axes": {
+  "x": [
+   52.1,
+   23.3
+  ],
+  "y": [
+   -52.1,
+   23.3
+  ],
+  "z": [
+   0,
+   -65.9
+  ]
+ },
+ "anchors": [
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#9ff3ff",
+   "at": [
+    185.9,
+    117.1
+   ]
+  }
+ ],
+ "files": {
+  "full": "s{n}.webp",
+  "half": "s{n}@half.webp",
+  "glow": "s{n}-glow.webp",
+  "glowHalf": "s{n}-glow@half.webp"
+ }
+}

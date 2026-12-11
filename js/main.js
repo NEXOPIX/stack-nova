@@ -1,0 +1,49 @@
+import { Game } from './game/Game.js';
+import { BUILD } from './env.js';
+import { registerPwa } from './pwa/pwa.js';
+import { NEXOPIX_INTRO_ENABLED } from './studio/intro-config.js';
+// NEXOPIX studio intro, started BEFORE the game: its listeners come first, so no tap, click or key reaches the
+// game while it is on screen. Its code is loaded only when it is on (switch off: nothing of it is loaded).
+// Development builds (automated tests, screen comparisons) show it only with ?intro=1.
+const introOn = NEXOPIX_INTRO_ENABLED && (BUILD.env !== 'development' || new URLSearchParams(location.search).get('intro') === '1');
+/** same perceptual curve as the game's audio engine (slider position -> gain) */
+const gain = (v) => (v <= 0.001 ? 0 : Math.pow(v, 2.2));
+let introVolumes = () => ({ music: 1, sfx: 1 });
+let resumeGame = () => { };
+let introDone = null;
+const introReady = !introOn ? null : import('./studio/nexopix/NexopixIntro.js').then((m) => {
+    introDone = m.playIntro({
+        assetsBase: 'studio/nexopix/',
+        fontUrl: 'fonts/montserrat-var-latin.woff', // the game's own Montserrat: not downloaded twice
+        volumes: () => introVolumes(),
+        // the game is drawn again as the intro starts to fade out, so it is already there when it appears
+        onFadeStart: () => resumeGame(),
+    });
+}, () => { });
+function boot() {
+    const game = new Game();
+    if (introDone) {
+        // nothing to draw under the intro (it covers the screen): the game waits, then resumes on the next frame
+        game.setRenderPaused(true);
+        resumeGame = () => game.setRenderPaused(false);
+        introVolumes = () => { const v = game.introVolumes(); return { music: gain(v.music), sfx: gain(v.sfx) }; };
+        void introDone.then(resumeGame);
+    }
+    if (BUILD.env === 'development') {
+        // developer tools exist only in the local development build (dist-dev/, never deployed);
+        // the production build does not even contain this module
+        void import('./dev/devhook.js').then((m) => m.install(game));
+    }
+    else {
+        registerPwa(game);
+    }
+}
+// with the intro, the game starts once the intro is on screen (so the intro's listeners come first)
+const start = () => { if (introReady)
+    void introReady.then(boot);
+else
+    boot(); };
+if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', start);
+else
+    start();

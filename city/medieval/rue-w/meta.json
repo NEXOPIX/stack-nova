@@ -1,0 +1,82 @@
+{
+ "id": "link.world.medieval.rue-w",
+ "w": 925,
+ "h": 515,
+ "states": 2,
+ "night": [
+  1
+ ],
+ "origin": [
+  858.2,
+  -115.4
+ ],
+ "ground": [
+  858.2,
+  -115.4
+ ],
+ "unitPx": 73.678,
+ "axes": {
+  "x": [
+   52.1,
+   23.3
+  ],
+  "y": [
+   -52.1,
+   23.3
+  ],
+  "z": [
+   0,
+   -65.9
+  ]
+ },
+ "anchors": [
+  {
+   "kind": "lantern",
+   "from": 1,
+   "to": 99,
+   "at": [
+    155.1,
+    89.8
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 1,
+   "to": 99,
+   "at": [
+    314,
+    160.8
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 1,
+   "to": 99,
+   "at": [
+    472.9,
+    231.9
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 1,
+   "to": 99,
+   "at": [
+    631.8,
+    303
+   ]
+  }
+ ],
+ "files": {
+  "full": "s{n}.webp",
+  "half": "s{n}@half.webp",
+  "glow": "s{n}-glow.webp",
+  "glowHalf": "s{n}-glow@half.webp"
+ },
+ "filesNight": {
+  "full": "nuit/s{n}.webp",
+  "half": "nuit/s{n}@half.webp",
+  "glow": "nuit/s{n}-glow.webp",
+  "glowHalf": "nuit/s{n}-glow@half.webp"
+ }
+}

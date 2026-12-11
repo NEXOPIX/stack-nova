@@ -1,0 +1,248 @@
+{
+ "id": "building.world.space.spire",
+ "w": 1017,
+ "h": 1388,
+ "states": 7,
+ "origin": [
+  508.4,
+  714.7
+ ],
+ "ground": [
+  508.4,
+  947.7
+ ],
+ "unitPx": 73.678,
+ "axes": {
+  "x": [
+   52.1,
+   23.3
+  ],
+  "y": [
+   -52.1,
+   23.3
+  ],
+  "z": [
+   0,
+   -65.9
+  ]
+ },
+ "anchors": [
+  {
+   "kind": "weld",
+   "from": 0,
+   "to": 0,
+   "at": [
+    534.4,
+    623.6
+   ]
+  },
+  {
+   "kind": "smoke",
+   "from": 0,
+   "to": 0,
+   "at": [
+    508.4,
+    729.1
+   ]
+  },
+  {
+   "kind": "smoke",
+   "from": 0,
+   "to": 0,
+   "at": [
+    289.5,
+    921
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 1,
+   "to": 1,
+   "at": [
+    539.6,
+    936.1
+   ]
+  },
+  {
+   "kind": "beacon",
+   "from": 2,
+   "to": 3,
+   "color": "#ff3b30",
+   "at": [
+    585.7,
+    268.7
+   ]
+  },
+  {
+   "kind": "beacon",
+   "from": 2,
+   "to": 3,
+   "color": "#ff3b30",
+   "at": [
+    497.9,
+    66.3
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 2,
+   "to": 2,
+   "at": [
+    518.8,
+    562.4
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 2,
+   "to": 2,
+   "at": [
+    344.2,
+    753.4
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 2,
+   "to": 2,
+   "at": [
+    518.8,
+    355.4
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 3,
+   "to": 3,
+   "at": [
+    518.8,
+    483.4
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 3,
+   "to": 3,
+   "at": [
+    518.8,
+    890.5
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 4,
+   "to": 4,
+   "at": [
+    518.8,
+    346.9
+   ]
+  },
+  {
+   "kind": "weld",
+   "from": 4,
+   "to": 4,
+   "at": [
+    518.8,
+    597
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 5,
+   "to": 99,
+   "color": "#ffd59a",
+   "at": [
+    164.5,
+    866.1
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 5,
+   "to": 99,
+   "color": "#ffd59a",
+   "at": [
+    852.2,
+    866.1
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 5,
+   "to": 99,
+   "color": "#ffd59a",
+   "at": [
+    513.6,
+    1012.9
+   ]
+  },
+  {
+   "kind": "beacon",
+   "from": 5,
+   "to": 99,
+   "color": "#ff4b3a",
+   "at": [
+    529.2,
+    628.4
+   ]
+  },
+  {
+   "kind": "beacon",
+   "from": 5,
+   "to": 99,
+   "color": "#ff4b3a",
+   "at": [
+    529.2,
+    470.2
+   ]
+  },
+  {
+   "kind": "beacon",
+   "from": 6,
+   "to": 99,
+   "color": "#ff4b3a",
+   "at": [
+    518.8,
+    110.1
+   ]
+  },
+  {
+   "kind": "rings",
+   "from": 6,
+   "to": 99,
+   "color": "#ffb347",
+   "at": [
+    518.8,
+    178.6
+   ]
+  },
+  {
+   "kind": "drone",
+   "from": 6,
+   "to": 99,
+   "at": [
+    518.8,
+    481.8
+   ]
+  },
+  {
+   "kind": "holo",
+   "from": 6,
+   "to": 99,
+   "at": [
+    529.2,
+    956.8
+   ],
+   "at2": [
+    529.2,
+    1049.1
+   ]
+  }
+ ],
+ "files": {
+  "full": "s{n}.webp",
+  "half": "s{n}@half.webp",
+  "glow": "s{n}-glow.webp",
+  "glowHalf": "s{n}-glow@half.webp"
+ }
+}

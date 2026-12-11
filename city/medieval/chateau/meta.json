@@ -1,0 +1,181 @@
+{
+ "id": "building.world.medieval.chateau",
+ "w": 1144,
+ "h": 2003,
+ "states": 7,
+ "night": [
+  5,
+  6
+ ],
+ "origin": [
+  571.7,
+  1449.2
+ ],
+ "ground": [
+  571.7,
+  1682.2
+ ],
+ "unitPx": 73.678,
+ "axes": {
+  "x": [
+   52.1,
+   23.3
+  ],
+  "y": [
+   -52.1,
+   23.3
+  ],
+  "z": [
+   0,
+   -65.9
+  ]
+ },
+ "anchors": [
+  {
+   "kind": "fountain",
+   "from": 6,
+   "to": 99,
+   "color": "#bfe6ff",
+   "at": [
+    386.7,
+    1704.3
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 5,
+   "to": 99,
+   "at": [
+    306,
+    1683.1
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 5,
+   "to": 99,
+   "at": [
+    373.7,
+    1713.4
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#2a4bb0",
+   "at": [
+    591.5,
+    976.1
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    532.1,
+    1535.8
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    599.8,
+    1566.1
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 6,
+   "to": 99,
+   "at": [
+    389.3,
+    1540.1
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 5,
+   "to": 99,
+   "at": [
+    597.7,
+    1633.3
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#e8b85a",
+   "at": [
+    415.4,
+    858
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#e8b85a",
+   "at": [
+    743.6,
+    1004.8
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#2a4bb0",
+   "at": [
+    905.1,
+    899.6
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#2a4bb0",
+   "at": [
+    576.9,
+    752.8
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#2a4bb0",
+   "at": [
+    764.4,
+    69.1
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#e8b85a",
+   "at": [
+    764.4,
+    587.9
+   ]
+  }
+ ],
+ "files": {
+  "full": "s{n}.webp",
+  "half": "s{n}@half.webp",
+  "glow": "s{n}-glow.webp",
+  "glowHalf": "s{n}-glow@half.webp"
+ },
+ "filesNight": {
+  "full": "nuit/s{n}.webp",
+  "half": "nuit/s{n}@half.webp",
+  "glow": "nuit/s{n}-glow.webp",
+  "glowHalf": "nuit/s{n}-glow@half.webp"
+ }
+}
