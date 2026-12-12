@@ -1,3 +1,4 @@
+import { syncAppHeight } from '../pwa/viewport.js';
 import { RecordIds, WorldIds } from '../core/ids.js';
 import { StackEngine } from '../gameplay/StackEngine.js';
 import { Projection, layoutScale } from '../render/Projection.js';
@@ -407,9 +408,13 @@ export class Game {
         return Math.max(this.engine.moving?.spawnTime ?? 0, this.gameTime + delta);
     }
     resize() {
+        // the canvas is measured on its own box (#app, height from pwa/viewport.ts): the drawing always matches what
+        // is on screen, including on the iPhone home-screen app
+        syncAppHeight();
         const vv = window.visualViewport;
-        const w = Math.round(vv?.width ?? window.innerWidth);
-        const h = Math.round(vv?.height ?? window.innerHeight);
+        const box = document.getElementById('app')?.getBoundingClientRect();
+        const w = Math.round(box?.width || (vv?.width ?? window.innerWidth));
+        const h = Math.round(box?.height || (vv?.height ?? window.innerHeight));
         const cap = this.quality === 2 ? 2 : this.quality === 1 ? 1.5 : 1;
         // pixel budget per quality level: big monitors render at a slightly lower internal
         // resolution (uniform scale, never stretched) instead of dropping frames

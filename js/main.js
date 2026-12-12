@@ -2,6 +2,9 @@ import { Game } from './game/Game.js';
 import { BUILD } from './env.js';
 import { registerPwa } from './pwa/pwa.js';
 import { NEXOPIX_INTRO_ENABLED } from './studio/intro-config.js';
+import { installViewport } from './pwa/viewport.js';
+// height of the game area first (iPhone home-screen app: the real screen height), before anything is laid out
+installViewport();
 // NEXOPIX studio intro, started BEFORE the game: its listeners come first, so no tap, click or key reaches the
 // game while it is on screen. Its code is loaded only when it is on (switch off: nothing of it is loaded).
 // Development builds (automated tests, screen comparisons) show it only with ?intro=1.

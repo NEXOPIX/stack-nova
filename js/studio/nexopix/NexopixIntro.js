@@ -15,7 +15,7 @@ import { IntroRenderer } from './renderer.js';
 import { IntroAudio } from './audio.js';
 const CSS = (fontUrl) => `
 @font-face { font-family: 'NexopixUI'; src: url('${fontUrl}') format('woff'); font-weight: 100 900; font-display: swap; }
-.nxi { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; touch-action: none;
+.nxi { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); z-index: 2147483000; overflow: hidden; touch-action: none;
   /* start screen = frame 01: night blue and its soft central glow (same as the first frame of the intro) */
   background: radial-gradient(circle max(62vw, 62vh) at 50% 47%, rgba(38, 44, 140, 0.2) 0%, rgba(20, 22, 90, 0.08) 55%, rgba(1, 1, 27, 0) 100%), #01011b;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
