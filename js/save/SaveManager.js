@@ -66,6 +66,8 @@ export class MemoryAdapter {
 }
 const KEY = 'stackcity.save';
 const BACKUP = 'stackcity.save.backup';
+/** the game as it was just before an import (v0.24), never read by the game itself: a last resort */
+const PRE_IMPORT = 'stackcity.save.avant-import';
 /** MIGRATIONS[n] upgrades a version-n save to version n+1. */
 const MIGRATIONS = {
     // v1 -> v2: meta-progression. The old level curve is converted to total XP so nobody loses progress.
@@ -193,6 +195,18 @@ export class SaveManager {
         if (prev && this.parse(prev))
             this.store.write(BACKUP, prev);
         this.store.write(KEY, json);
+    }
+    /**
+     * Replace the whole game by an imported one (src/save/transfer.ts, already checked and migrated). The current save
+     * is kept first under `stackcity.save.avant-import` (and as the usual backup), then the new one is written at once.
+     */
+    replaceAll(d) {
+        const prev = this.store.read(KEY);
+        if (prev)
+            this.store.write(PRE_IMPORT, prev);
+        d.updatedAt = Math.max(Date.now(), this.data.updatedAt + 1, d.updatedAt + 1);
+        this.data = d;
+        this.flush();
     }
     addCurrency(id, n) {
         this.data.currencies[id] = (this.data.currencies[id] ?? 0) + n;

@@ -5,8 +5,9 @@
  *   const result = await playIntro({ assetsBase: 'studio/nexopix/' });   // 'done' | 'skipped' | 'failed'
  *
  * - shows a night-blue screen "Touchez pour commencer" (the tap is needed for sound on mobile), then the intro
- *   (about 3.55 s), synchronised on the audio clock; a tap, a click, Enter / Space / Escape or the "Passer"
- *   button skips it at once;
+ *   (about 3.55 s), synchronised on the audio clock. It cannot be skipped: the first tap only starts it and allows
+ *   the sound; taps and keys during the animation are swallowed (they never reach the game);
+ *   if the app goes to the background, the intro pauses and resumes at the same instant;
  * - plays once per launch; never blocks: missing files, refused sound or a hidden page end it cleanly;
  * - writes nothing anywhere (no storage).
  */
@@ -31,10 +32,9 @@ const CSS = (fontUrl) => `
 .nxi-tap { display: flex; align-items: center; gap: 14px; color: rgba(228, 230, 255, 0.9); font-size: 12px; font-weight: 600;
   letter-spacing: 0.34em; text-transform: uppercase; white-space: nowrap; padding-left: 0.34em; }
 .nxi-tap::before, .nxi-tap::after { content: ''; width: 26px; height: 2px; background: linear-gradient(90deg, #8e3fff, #b14dff); border-radius: 2px; opacity: 0.85; }
-.nxi-skip { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
-  min-width: 44px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.04);
-  color: rgba(220, 222, 255, 0.62); font: 500 13px/44px 'NexopixUI', 'Montserrat', system-ui, sans-serif; letter-spacing: 0.06em; cursor: pointer; }
-.nxi-skip:focus-visible { outline: 2px solid #36e3ff; outline-offset: 2px; }
+.nxi-silent { position: absolute; left: 0; right: 0; bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); text-align: center;
+  color: rgba(206, 210, 255, 0.5); font: 500 11px/1.4 'NexopixUI', 'Montserrat', system-ui, sans-serif; letter-spacing: 0.04em; pointer-events: none; padding: 0 20px; }
+.nxi.is-playing .nxi-silent { display: none; }
 .nxi.is-playing .nxi-gate { display: none; }
 @media (max-height: 420px) { .nxi-gate { gap: 14px; } }
 @media (max-width: 400px) { .nxi-tap { font-size: 11px; letter-spacing: 0.22em; padding-left: 0.22em; gap: 10px; } .nxi-tap::before, .nxi-tap::after { width: 18px; } }
@@ -72,11 +72,13 @@ export class IntroStage {
         const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
         this.gateEl.innerHTML = `<div class="nxi-px" aria-hidden="true"><i></i><i></i><i></i></div><div class="nxi-tap"></div>`;
         this.gateEl.querySelector('.nxi-tap').textContent = touch ? (labels.tap ?? 'Touchez pour commencer') : (labels.click ?? 'Cliquez pour commencer');
-        this.skipEl = document.createElement('button');
-        this.skipEl.className = 'nxi-skip';
-        this.skipEl.type = 'button';
-        this.skipEl.textContent = labels.skip ?? 'Passer';
-        this.el.append(this.canvas, this.gateEl, this.skipEl);
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        this.silentEl = ios ? document.createElement('div') : null;
+        if (this.silentEl) {
+            this.silentEl.className = 'nxi-silent';
+            this.silentEl.textContent = labels.silent ?? 'Pas de son ? Vérifiez que l’iPhone n’est pas en mode silencieux.';
+        }
+        this.el.append(this.canvas, this.gateEl, ...(this.silentEl ? [this.silentEl] : []));
         root.appendChild(this.el);
         this.ctx = this.canvas.getContext('2d', { alpha: false });
         this.resize();
@@ -144,8 +146,12 @@ export function playIntro(opts) {
         let clock = () => 0;
         let au = null;
         let fadeCalled = false;
+        // pause (app in the background): the instant reached, and whether the audio clock still drives the intro
+        let pausedAt = -1;
+        let audioClock = false;
+        let ctxRef = null;
         // fingers / buttons still pressed: the intro stays until they are released, then swallows the click that follows
-        // (a long press on "Passer" must not become a click on a button of the game once the intro is gone)
+        // (a finger still on the screen when the intro ends must not become a click on a button of the game)
         let down = 0;
         const onUp = () => { down = Math.max(0, down - 1); };
         // keys pressed while the intro is on screen: their release is not for the game either (a button with the
@@ -229,6 +235,7 @@ export function playIntro(opts) {
             catch {
                 ctx = null;
             }
+            ctxRef = ctx;
             phase = 'loading';
             const timeout = new Promise((r) => setTimeout(() => r(null), opts.loadTimeoutMs ?? 1500));
             Promise.race([stage.prepare().catch(() => null), timeout]).then(async (r) => {
@@ -248,6 +255,7 @@ export function playIntro(opts) {
                 if (withSound && au) {
                     const a = au;
                     clock = () => a.now();
+                    audioClock = true;
                 }
                 else {
                     const t0 = performance.now();
@@ -255,24 +263,65 @@ export function playIntro(opts) {
                 }
                 phase = 'playing';
                 stage.el.classList.add('is-playing');
-                const loop = () => {
+                if (document.hidden)
+                    pause();
+                else
+                    loop();
+            });
+        };
+        const loop = () => {
+            if (phase !== 'playing')
+                return;
+            const t = Math.max(0, clock());
+            stage.renderIntro(t, reduced);
+            if (!fadeCalled && t >= TIMELINE.holdEnd) {
+                fadeCalled = true;
+                opts.onFadeStart?.();
+            }
+            if (t >= DURATION && down === 0) {
+                cleanup();
+                resolve('done');
+                return;
+            }
+            raf = requestAnimationFrame(loop);
+        };
+        /** the app goes to the background: the intro stops where it is (picture, music and effects) */
+        const pause = () => {
+            if (phase !== 'playing' || pausedAt >= 0)
+                return;
+            pausedAt = Math.max(0, clock());
+            cancelAnimationFrame(raf);
+            if (audioClock && ctxRef)
+                ctxRef.suspend().catch(() => { });
+        };
+        /** back in front: it goes on from the same instant; with the sound if the system gives it back, else silently */
+        const resume = () => {
+            if (phase !== 'playing' || pausedAt < 0)
+                return;
+            const at = pausedAt;
+            const silent = () => {
+                au?.stop();
+                audioClock = false;
+                const t0 = performance.now() - at * 1000;
+                clock = () => (performance.now() - t0) / 1000;
+            };
+            if (audioClock && ctxRef) {
+                const c = ctxRef;
+                c.resume().catch(() => { });
+                // iOS may keep the audio suspended until the next touch: then the picture does not wait for it
+                setTimeout(() => {
                     if (phase !== 'playing')
                         return;
-                    const t = Math.max(0, clock());
-                    stage.renderIntro(t, reduced);
-                    if (!fadeCalled && t >= TIMELINE.holdEnd) {
-                        fadeCalled = true;
-                        opts.onFadeStart?.();
-                    }
-                    if (t >= DURATION && down === 0) {
-                        cleanup();
-                        resolve('done');
-                        return;
-                    }
-                    raf = requestAnimationFrame(loop);
-                };
-                loop();
-            });
+                    if (c.state !== 'running')
+                        silent();
+                    pausedAt = -1;
+                    loop();
+                }, 250);
+                return;
+            }
+            silent();
+            pausedAt = -1;
+            loop();
         };
         const onPointer = (e) => {
             // the gesture belongs to the intro: nothing behind it (the game) receives it, not even the other listeners
@@ -280,16 +329,9 @@ export function playIntro(opts) {
             e.stopImmediatePropagation();
             e.preventDefault();
             down++;
-            if (e.target === stage.skipEl) {
-                if (phase === 'gate')
-                    begin();
-                finish('skipped');
-                return;
-            }
+            // the first touch starts the intro (and allows the sound); after that, touches do nothing: no skipping
             if (phase === 'gate')
                 begin();
-            else if (phase === 'playing')
-                finish('skipped');
         };
         const onKey = (e) => {
             // while the intro is on screen, no key reaches the game (e.g. Space would start a run behind it), and no key
@@ -300,23 +342,20 @@ export function playIntro(opts) {
             const shortcut = e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key);
             if (!shortcut)
                 e.preventDefault();
-            if (!['Enter', 'Space', 'Escape', 'NumpadEnter'].includes(e.code))
+            if (!['Enter', 'Space', 'NumpadEnter'].includes(e.code))
                 return;
             e.preventDefault();
-            if (phase === 'gate' && e.code !== 'Escape')
+            // on a computer, Enter / Space start it like a click; no key skips it
+            if (phase === 'gate' && !e.repeat)
                 begin();
-            else if (phase === 'gate') {
-                begin();
-                finish('skipped');
-            }
-            else if (phase === 'playing')
-                finish('skipped');
         };
         // no text is entered into the game behind the intro (pasting, input methods, on-screen keyboards)
         const onInput = (e) => { e.stopImmediatePropagation(); e.preventDefault(); };
         const onResize = () => stage.resize();
-        const onHidden = () => { if (document.hidden && phase !== 'gate')
-            finish('skipped', false); };
+        const onHidden = () => { if (document.hidden)
+            pause();
+        else
+            resume(); };
         addEventListener('pointerdown', onPointer, true);
         addEventListener('pointerup', onUp, true);
         addEventListener('pointercancel', onUp, true);

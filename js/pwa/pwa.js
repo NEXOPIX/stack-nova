@@ -1,4 +1,5 @@
-import { BUILD } from '../env.js';
+import { BUILD, NOTES } from '../env.js';
+import { consumeRestartMark, showInstalledToast, showUpdatePanel } from './updateUi.js';
 const $ = (id) => document.getElementById(id);
 function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -22,22 +23,34 @@ export function registerPwa(host) {
         void keepStorage();
     if (!('serviceWorker' in navigator) || !window.isSecureContext)
         return;
-    let applying = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        // only the update the player accepted reloads the page (the first install never does)
-        if (!applying)
-            return;
-        applying = false;
-        location.reload();
-    });
+    // the restart of an update the player accepted: confirm the version (its notes one tap away)
+    if (consumeRestartMark() !== null)
+        showInstalledToast(NOTES);
+    let offered = false;
     const offer = (worker) => {
-        showUpdate(() => {
-            if (host.isRunActive())
-                return;
-            applying = true;
-            host.persistNow();
-            worker.postMessage({ type: 'SKIP_WAITING' });
-        }, host);
+        if (offered)
+            return;
+        offered = true;
+        void notesOf(worker).then((notes) => showUpdatePanel(notes, {
+            isRunActive: () => host.isRunActive(),
+            coverGame: (covered) => host.setRenderPaused?.(covered),
+            persist: () => {
+                try {
+                    host.persistNow();
+                    const raw = localStorage.getItem('stackcity.save');
+                    return !!raw && typeof JSON.parse(raw) === 'object';
+                }
+                catch {
+                    return false;
+                }
+            },
+            install: () => new Promise((done) => {
+                // the new version takes over; the panel restarts the game once it controls the page (10 s at most)
+                const t = window.setTimeout(done, 10000);
+                navigator.serviceWorker.addEventListener('controllerchange', () => { window.clearTimeout(t); done(); }, { once: true });
+                worker.postMessage({ type: 'SKIP_WAITING' });
+            }),
+        }));
     };
     navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
         if (reg.waiting && navigator.serviceWorker.controller)
@@ -57,21 +70,25 @@ export function registerPwa(host) {
         // no service worker (private mode, embedded preview…): the game simply runs online
     });
 }
-/* ------------------------------------------------------------------ update prompt */
-function showUpdate(apply, host) {
-    let pill = $('update-pill');
-    if (!pill) {
-        pill = document.createElement('div');
-        pill.id = 'update-pill';
-        pill.setAttribute('role', 'status');
-        pill.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn btn--lg btn--md btn--special">Mettre à jour</button>';
-        document.body.appendChild(pill);
-        pill.querySelector('button').addEventListener('click', apply);
-    }
-    // hidden while a run is in progress, shown again on the menus
-    const sync = () => { pill.hidden = host.isRunActive(); };
-    sync();
-    window.setInterval(sync, 1000);
+/* ------------------------------------------------------------------ release notes of the waiting version */
+/** asks the new (waiting) service worker for its release notes; null if it does not answer within 1.5 s */
+function notesOf(worker) {
+    return new Promise((resolve) => {
+        const ch = new MessageChannel();
+        const t = window.setTimeout(() => resolve(null), 1500);
+        ch.port1.onmessage = (e) => {
+            window.clearTimeout(t);
+            const n = e.data?.notes;
+            resolve(n && typeof n.version === 'string' ? n : null);
+        };
+        try {
+            worker.postMessage({ type: 'GET_NOTES' }, [ch.port2]);
+        }
+        catch {
+            window.clearTimeout(t);
+            resolve(null);
+        }
+    });
 }
 /* ------------------------------------------------------------------ install */
 function setupInstall() {

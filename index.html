@@ -253,6 +253,7 @@
         <label class="slider"><span>Musique</span><input type="range" id="opt-music" min="0" max="100" step="1"><output id="opt-music-v" class="num">70</output></label>
         <label class="slider"><span>Effets sonores</span><input type="range" id="opt-sfx" min="0" max="100" step="1"><output id="opt-sfx-v" class="num">85</output></label>
         <label class="slider"><span>Ambiance</span><input type="range" id="opt-amb" min="0" max="100" step="1"><output id="opt-amb-v" class="num">60</output></label>
+        <p class="hint" id="silent-hint" hidden>Sur iPhone, le mode silencieux coupe le son du jeu.</p>
       </div>
       <div class="group">
         <p class="group-title">Jeu</p>
@@ -264,6 +265,18 @@
           <button role="radio" data-v="auto">Auto</button><button role="radio" data-v="high">Haute</button><button role="radio" data-v="balanced">Équilibrée</button><button role="radio" data-v="low">Économie</button>
         </div>
         <label class="switch"><span>Afficher les FPS</span><input type="checkbox" id="opt-fps"><i></i></label>
+      </div>
+      <div class="group" id="transfer-group">
+        <p class="group-title">Ma partie</p>
+        <p class="hint">Gardez une copie de votre partie dans un fichier (Fichiers, iCloud Drive, Google Drive…) pour la retrouver après une réinstallation ou sur un autre appareil.</p>
+        <div class="row2"><button id="btn-export" class="btn btn--nav btn--md" type="button">Exporter ma partie</button><button id="btn-import" class="btn btn--nav btn--md" type="button">Importer une partie</button></div>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+        <div id="import-confirm" class="confirm" hidden>
+          <p id="import-summary"></p>
+          <p>Votre partie actuelle sera remplacée. Une copie de secours en est gardée sur cet appareil.</p>
+          <div class="row2"><button id="btn-import-no" class="btn btn--nav" type="button">Annuler</button><button id="btn-import-yes" class="btn btn--special" type="button">Remplacer ma partie</button></div>
+        </div>
+        <p class="hint" id="transfer-status" role="status" hidden></p>
       </div>
       <div class="group" id="app-group" hidden>
         <p class="group-title">Application</p>

@@ -10,6 +10,10 @@ import { BreakFx } from '../fx/BreakFx.js';
 import { AudioEngine } from '../audio/AudioEngine.js';
 import { Ui, comboTier } from '../ui/Ui.js';
 import { SaveManager, freshSave } from '../save/SaveManager.js';
+import { buildExport, parseImport } from '../save/transfer.js';
+import { loadPhoto, savePhoto } from '../save/PhotoStore.js';
+import { BUILD } from '../env.js';
+import { IMPORT_RESTART_KEY } from '../pwa/updateUi.js';
 import { Meta } from '../meta/Meta.js';
 import { MetaUi } from '../ui/MetaUi.js';
 import { ShopUi } from '../ui/ShopUi.js';
@@ -282,6 +286,7 @@ export class Game {
             ui.close('settings');
             ui.toast('Progression réinitialisée');
         });
+        this.bindTransfer();
         // any press unlocks audio (mobile autoplay policy)
         document.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
         window.addEventListener('keydown', () => this.audio.unlock(), { capture: true });
@@ -1409,6 +1414,109 @@ export class Game {
         return { music: st.musicVolume, sfx: st.sfxVolume };
     }
     /* ================================================================ PWA host (read-only state + save flush) */
+    /** Settings › Ma partie: export to a file, import from a file (src/save/transfer.ts) */
+    bindTransfer() {
+        const ui = this.ui;
+        const $ = (id) => document.getElementById(id);
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const hint = document.getElementById('silent-hint');
+        if (hint)
+            hint.hidden = !ios;
+        const status = (t, error = false) => {
+            const s = $('transfer-status');
+            s.textContent = t;
+            s.hidden = !t;
+            s.classList.toggle('is-error', error);
+        };
+        const confirmBox = $('import-confirm');
+        let pending = null;
+        ui.on('btn-export', async () => {
+            try {
+                this.save.flush();
+                const photo = await loadPhoto().catch(() => null);
+                const { name, json } = await buildExport(this.save.data, photo, BUILD.version);
+                const file = new File([json], name, { type: 'application/json' });
+                const nav = navigator;
+                // phones: the share sheet (Save to Files, iCloud Drive, Google Drive, AirDrop…); else a download
+                if (nav.canShare?.({ files: [file] })) {
+                    try {
+                        await navigator.share({ files: [file], title: 'Partie STACK NOVA' });
+                        status('Partie exportée.');
+                        return;
+                    }
+                    catch (e) {
+                        if (e?.name === 'AbortError') {
+                            status('');
+                            return;
+                        }
+                    }
+                }
+                const url = URL.createObjectURL(file);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = name;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                status(`Partie exportée : ${name}`);
+            }
+            catch {
+                status('L’export a échoué. Réessayez.', true);
+            }
+        });
+        ui.on('btn-import', () => { status(''); confirmBox.hidden = true; pending = null; $('import-file').click(); });
+        $('import-file').addEventListener('change', async (e) => {
+            const input = e.target;
+            const f = input.files?.[0];
+            input.value = '';
+            if (!f)
+                return;
+            let r;
+            try {
+                r = await parseImport(await f.text());
+            }
+            catch {
+                r = { ok: false, reason: 'Ce fichier n’a pas pu être lu.' };
+            }
+            if (!r.ok) {
+                status(r.reason, true);
+                return;
+            }
+            pending = { save: r.save, photo: r.photo };
+            const s = r.summary;
+            const when = s.exportedAt ? new Date(s.exportedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) : 'date inconnue';
+            const n = (v) => v.toLocaleString('fr-FR');
+            $('import-summary').textContent = `Partie exportée le ${when}${s.gameVersion ? ` (version ${s.gameVersion})` : ''} : niveau ${s.level}, ${n(s.coins)} pièces, ${n(s.crystals)} diamants, ${s.stars} étoiles en Carrière, ${s.achievements} succès${s.hasPhoto ? ', photo de profil' : ''}.`;
+            confirmBox.hidden = false;
+            $('btn-import-no').focus();
+        });
+        ui.on('btn-import-no', () => { pending = null; confirmBox.hidden = true; status(''); });
+        ui.on('btn-import-yes', async () => {
+            const p = pending;
+            pending = null;
+            confirmBox.hidden = true;
+            if (!p)
+                return;
+            if (this.isRunActive()) {
+                status('Terminez la partie en cours avant d’importer.', true);
+                return;
+            }
+            try {
+                if (p.photo)
+                    await savePhoto(p.photo);
+            }
+            catch { /* the game itself is what matters */ }
+            this.save.replaceAll(p.save);
+            status('Partie importée. Redémarrage du jeu…');
+            // a restart reads everything again from the imported save (cities, inventory, profile); no intro this time
+            try {
+                sessionStorage.setItem(IMPORT_RESTART_KEY, '1');
+            }
+            catch { /* the intro will simply play */ }
+            setTimeout(() => location.reload(), 700);
+        });
+    }
     /** a run is being played or paused: an app update must wait */
     isRunActive() {
         return this.state === 'playing' || this.state === 'paused' || this.state === 'dying' || this.state === 'cleared';

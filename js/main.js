@@ -3,12 +3,17 @@ import { BUILD } from './env.js';
 import { registerPwa } from './pwa/pwa.js';
 import { NEXOPIX_INTRO_ENABLED } from './studio/intro-config.js';
 import { installViewport } from './pwa/viewport.js';
+import { consumeImportMark, consumeRestartMark } from './pwa/updateUi.js';
 // height of the game area first (iPhone home-screen app: the real screen height), before anything is laid out
 installViewport();
 // NEXOPIX studio intro, started BEFORE the game: its listeners come first, so no tap, click or key reaches the
 // game while it is on screen. Its code is loaded only when it is on (switch off: nothing of it is loaded).
 // Development builds (automated tests, screen comparisons) show it only with ?intro=1.
-const introOn = NEXOPIX_INTRO_ENABLED && (BUILD.env !== 'development' || new URLSearchParams(location.search).get('intro') === '1');
+// Not after the restart that installs an update (pwa/updateUi.ts sets the mark just before reloading): that restart
+// is not a new launch, the player comes back to the game at once.
+const afterUpdate = consumeRestartMark() !== null;
+const afterImport = consumeImportMark();
+const introOn = NEXOPIX_INTRO_ENABLED && !afterUpdate && !afterImport && (BUILD.env !== 'development' || new URLSearchParams(location.search).get('intro') === '1');
 /** same perceptual curve as the game's audio engine (slider position -> gain) */
 const gain = (v) => (v <= 0.001 ? 0 : Math.pow(v, 2.2));
 let introVolumes = () => ({ music: 1, sfx: 1 });
