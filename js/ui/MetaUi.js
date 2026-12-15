@@ -194,7 +194,7 @@ export class MetaUi {
                 ? `<span class="m-done">${ICON.check}Récupérée</span>`
                 : done
                     ? `<button class="btn btn--success btn-claim" data-act="claim" data-board="${board}" data-slot="${ms.slot}">Récupérer</button>`
-                    : canReroll ? `<button class="btn--round m-reroll" data-act="reroll" data-slot="${ms.slot}" aria-label="Changer cette mission (1 par jour)">${ICON.reroll}</button>` : '';
+                    : canReroll ? `<button class="btn btn--nav btn--sm m-reroll" data-act="reroll" data-slot="${ms.slot}" aria-label="Changer cette mission (gratuit, 1 par jour)">${ICON.reroll}<span>Changer</span></button>` : '';
             return `<li class="mission tile m-${ms.tier} ${done ? 'is-done' : ''} ${ms.claimed ? 'is-claimed' : ''}">
         <div class="m-main"><span class="m-tier t-${ms.tier}">${tier}</span><p class="m-title">${escapeHtml(m.missions.title(ms))}</p>
         <div class="m-prog"><span class="bar ${done ? 'bar-gold' : ''}"><i style="width:${pct}%"></i></span><span class="num">${fmt(ms.progress)}/${fmt(ms.target)}</span></div>
@@ -202,7 +202,9 @@ export class MetaUi {
         <div class="m-act">${action}</div></li>`;
         };
         const daily = d.missions.daily, weekly = d.missions.weekly;
-        const canReroll = (daily?.rerolls ?? 1) < 1;
+        // the free change is offered only when a mission can really be changed (not finished, not collected):
+        // the header and the buttons follow the same rule (0.24.2)
+        const canReroll = (daily?.rerolls ?? 1) < 1 && (daily?.list ?? []).some((x) => !x.claimed && x.progress < x.target);
         const pts = Math.min(d.chest.points, CHEST_THRESHOLD);
         $('objectives-body').innerHTML = `
       <header class="panel-head"><h2>Objectifs</h2><p>Nouvelles missions dans <b>${dayLeft}</b></p></header>
@@ -218,7 +220,7 @@ export class MetaUi {
         ${canGift ? `<button class="btn btn--lg btn--md btn--success" data-act="gift">Récupérer le cadeau</button>` : `<p class="muted center">Prochain cadeau dans ${dayLeft}</p>`}
       </section>
       <section class="pcard">
-        <div class="pcard-head"><h3>${ic('target', 'cyan', 'glow')}Missions du jour</h3><span class="muted">${canReroll ? '1 changement gratuit disponible' : 'Renouvelées à minuit'}</span></div>
+        <div class="pcard-head"><h3>${ic('target', 'cyan', 'glow')}Missions du jour</h3><span class="muted">${canReroll ? '1 changement gratuit : touchez « Changer »' : 'Renouvelées à minuit'}</span></div>
         <ul class="missions">${(daily?.list ?? []).map((x) => mission(x, 'daily', canReroll)).join('')}</ul>
       </section>
       <section class="pcard">
@@ -255,6 +257,16 @@ export class MetaUi {
         }
         else if (act === 'reroll') {
             this.fb.click();
+            // two steps: « Changer », then « Confirmer » (a stray tap does not spend the day's only change)
+            if (!b.classList.contains('is-confirm')) {
+                for (const o of $('objectives-body').querySelectorAll('.m-reroll.is-confirm'))
+                    this.unconfirm(o);
+                b.classList.add('is-confirm');
+                b.querySelector('span').textContent = 'Confirmer';
+                b.setAttribute('aria-label', 'Confirmer le changement de cette mission');
+                window.setTimeout(() => this.unconfirm(b), 4000);
+                return;
+            }
             if (this.meta.reroll(Number(b.dataset.slot)))
                 this.ui.toast('Mission remplacée');
             this.refresh();
@@ -264,6 +276,14 @@ export class MetaUi {
             if (g)
                 this.showReward('Courrier de la semaine', g, true);
         }
+    }
+    /** back to « Changer » (confirmation not given in time, or another mission chosen) */
+    unconfirm(b) {
+        if (!b.isConnected || !b.classList.contains('is-confirm'))
+            return;
+        b.classList.remove('is-confirm');
+        b.querySelector('span').textContent = 'Changer';
+        b.setAttribute('aria-label', 'Changer cette mission (gratuit, 1 par jour)');
     }
     claimLogin() {
         const r = this.meta.claimLogin();

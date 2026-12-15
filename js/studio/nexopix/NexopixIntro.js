@@ -153,7 +153,23 @@ export function playIntro(opts) {
         // fingers / buttons still pressed: the intro stays until they are released, then swallows the click that follows
         // (a finger still on the screen when the intro ends must not become a click on a button of the game)
         let down = 0;
-        const onUp = () => { down = Math.max(0, down - 1); };
+        // the RELEASE of the touch is the gesture iOS Safari accepts for sound (not its start): the context created
+        // or resumed at the start of the touch is resumed again here, still inside the user's gesture (0.24.2)
+        const unlockAudio = () => {
+            const c = ctxRef;
+            if (!c || c.state === 'running' || c.state === 'closed' || pausedAt >= 0 || (phase !== 'loading' && phase !== 'playing'))
+                return;
+            c.resume().catch(() => { });
+            try {
+                const b = c.createBuffer(1, 1, c.sampleRate);
+                const s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                s.start(0);
+            }
+            catch { /* ignore */ }
+        };
+        const onUp = () => { down = Math.max(0, down - 1); unlockAudio(); };
         // keys pressed while the intro is on screen: their release is not for the game either (a button with the
         // keyboard focus is activated when Space is RELEASED: it must not start anything behind or after the intro)
         const held = new Set();
@@ -196,6 +212,7 @@ export function playIntro(opts) {
             removeEventListener('pointerdown', onPointer, true);
             removeEventListener('pointerup', onUp, true);
             removeEventListener('pointercancel', onUp, true);
+            removeEventListener('touchend', unlockAudio, true);
             // the click of the gesture that ended the intro arrives just after: it is not for the game
             const swallow = (e) => { e.stopImmediatePropagation(); e.preventDefault(); };
             addEventListener('click', swallow, true);
@@ -216,7 +233,8 @@ export function playIntro(opts) {
             let ctx = null;
             try {
                 ctx = opts.getAudioContext ? opts.getAudioContext() : null;
-                if (!ctx && !opts.getAudioContext) {
+                // no shared context (the game is not there yet): the intro makes its own, closed at the end
+                if (!ctx) {
                     const AC = window.AudioContext || window.webkitAudioContext;
                     if (AC)
                         ctx = ownCtx = new AC({ latencyHint: 'interactive' });
@@ -359,6 +377,7 @@ export function playIntro(opts) {
         addEventListener('pointerdown', onPointer, true);
         addEventListener('pointerup', onUp, true);
         addEventListener('pointercancel', onUp, true);
+        addEventListener('touchend', unlockAudio, true);
         addEventListener('keydown', onKey, true);
         addEventListener('keyup', onKeyUp, true);
         addEventListener('beforeinput', onInput, true);

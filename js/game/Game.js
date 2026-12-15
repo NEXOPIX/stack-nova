@@ -287,9 +287,8 @@ export class Game {
             ui.toast('Progression réinitialisée');
         });
         this.bindTransfer();
-        // any press unlocks audio (mobile autoplay policy)
-        document.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
-        window.addEventListener('keydown', () => this.audio.unlock(), { capture: true });
+        // audio unlock: the engine listens itself to the gestures the browsers accept (the release of a touch, a click,
+        // a key) — not to the start of a touch, which iOS Safari does not count (0.24.2)
     }
     /** auto = adaptive from high; others are fixed. */
     applyQualityPreset(p, live) {
@@ -794,6 +793,13 @@ export class Game {
         const prev = e.top;
         const r = e.drop(t);
         const y = r.height * H; // joint level: bottom of the new floor
+        // drawing only: what lands keeps the facade it showed while moving (the moving floor uses the pattern anchor of
+        // the floor below, see TowerRenderer); a perfect floor stays aligned with the tower as before
+        const topAx = prev.ax ?? prev.x0;
+        if (r.floor)
+            r.floor.ax = r.outcome === 'perfect' ? topAx + (r.floor.x0 - prev.x0) : topAx + (r.floor.x0 - r.droppedX0);
+        if (r.debris)
+            r.debris.ax = topAx + (r.debris.x0 - r.droppedX0);
         if (r.outcome === 'miss') {
             this.spawnDebris(r.debris, true, prev);
             this.audio.miss();
@@ -961,7 +967,7 @@ export class Game {
         if (whole) {
             // nothing underneath: it simply falls, tumbling slightly away from the tower
             d = {
-                index: p.index, kind: p.kind, x0: p.x0, w: p.w, y0,
+                index: p.index, kind: p.kind, x0: p.x0, w: p.w, y0, ax: p.ax,
                 px: p.x0 + p.w / 2, py: y0 + H / 2, phase: 'free', dir,
                 ox: 0, oy: 0, vx: dir * 380, vy: -150, angle: 0, av: dir * 0.9, age: 0,
             };
@@ -970,7 +976,7 @@ export class Game {
             // the overhang tips over the supporting edge before falling
             const edge = dir > 0 ? support.x0 + support.w : support.x0;
             d = {
-                index: p.index, kind: p.kind, x0: p.x0, w: p.w, y0,
+                index: p.index, kind: p.kind, x0: p.x0, w: p.w, y0, ax: p.ax,
                 px: edge, py: y0, phase: 'pivot', dir,
                 ox: 0, oy: 0, vx: 0, vy: 0, angle: 0, av: dir * 0.5, age: 0,
             };
@@ -1412,6 +1418,14 @@ export class Game {
     introVolumes() {
         const st = this.save.data.settings;
         return { music: st.musicVolume, sfx: st.sfxVolume };
+    }
+    /** the page's one AudioContext, shared with the studio intro (unlocked by the same gesture) */
+    audioContext() {
+        return this.audio.context();
+    }
+    /** while the studio intro plays, the game's sounds wait; released, they start at once (no extra tap) */
+    holdAudio(on) {
+        this.audio.hold(on);
     }
     /* ================================================================ PWA host (read-only state + save flush) */
     /** Settings › Ma partie: export to a file, import from a file (src/save/transfer.ts) */

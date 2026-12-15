@@ -1,5 +1,6 @@
 import { Rng, hash01 } from '../../gameplay/rng.js';
 import { Noise2D, makeCanvas, ramp, smoothstep } from '../../render/noise.js';
+import { bandBelow } from '../../render/decor.js';
 import { layoutScale } from '../../render/Projection.js';
 import { GalaxyField } from './galaxy/GalaxyField.js';
 /**
@@ -752,14 +753,9 @@ export class SpaceBackdrop {
             return;
         const x = -this.w * 0.075 + Math.sin(this.t * 0.008 + layer) * 3;
         ctx.drawImage(img, x, top, iw, ih);
-        if (baseY < this.h) {
-            // continue the fog below the skyline instead of a flat band
-            const fg = ctx.createLinearGradient(0, baseY - 1, 0, this.h);
-            fg.addColorStop(0, layer ? 'rgba(20,10,44,0.92)' : 'rgba(52,30,104,0.8)');
-            fg.addColorStop(1, layer ? 'rgba(10,6,24,1)' : 'rgba(30,16,64,0.9)');
-            ctx.fillStyle = fg;
-            ctx.fillRect(0, baseY - 1, this.w, this.h - baseY + 1);
-        }
+        // continue the fog below the skyline, fading in (no straight line across the screen)
+        if (baseY < this.h)
+            bandBelow(ctx, this.w, baseY, this.h, this.h * 0.03, layer ? [20, 10, 44, 0.92] : [52, 30, 104, 0.8], layer ? [10, 6, 24, 1] : [30, 16, 64, 0.9]);
         for (const b of this.beacons) {
             if (b.layer !== layer)
                 continue;

@@ -17,6 +17,9 @@ const introOn = NEXOPIX_INTRO_ENABLED && !afterUpdate && !afterImport && (BUILD.
 /** same perceptual curve as the game's audio engine (slider position -> gain) */
 const gain = (v) => (v <= 0.001 ? 0 : Math.pow(v, 2.2));
 let introVolumes = () => ({ music: 1, sfx: 1 });
+/** one AudioContext for the whole page: the intro plays on the game's, so the gesture that starts the intro also
+ *  unlocks the game's sound (0.24.2); null before the game exists: the intro then makes its own */
+let introAudioContext = () => null;
 let resumeGame = () => { };
 let introDone = null;
 const introReady = !introOn ? null : import('./studio/nexopix/NexopixIntro.js').then((m) => {
@@ -24,6 +27,7 @@ const introReady = !introOn ? null : import('./studio/nexopix/NexopixIntro.js').
         assetsBase: 'studio/nexopix/',
         fontUrl: 'fonts/montserrat-var-latin.woff', // the game's own Montserrat: not downloaded twice
         volumes: () => introVolumes(),
+        getAudioContext: () => introAudioContext(),
         // the game is drawn again as the intro starts to fade out, so it is already there when it appears
         onFadeStart: () => resumeGame(),
     });
@@ -35,7 +39,10 @@ function boot() {
         game.setRenderPaused(true);
         resumeGame = () => game.setRenderPaused(false);
         introVolumes = () => { const v = game.introVolumes(); return { music: gain(v.music), sfx: gain(v.sfx) }; };
-        void introDone.then(resumeGame);
+        // the game's music and sounds wait for the end of the intro, then start without another tap
+        game.holdAudio(true);
+        introAudioContext = () => game.audioContext();
+        void introDone.then(() => { resumeGame(); game.holdAudio(false); });
     }
     if (BUILD.env === 'development') {
         // developer tools exist only in the local development build (dist-dev/, never deployed);

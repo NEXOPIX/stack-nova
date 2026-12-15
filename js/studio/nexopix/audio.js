@@ -32,16 +32,18 @@ export class IntroAudio {
      * Decodes the tracks (at most `timeoutMs`) and schedules them `lead` seconds from now.
      * Returns false when the intro has to stay silent.
      */
-    async start(ctx, volumes, timeoutMs = 700, lead = 0.08) {
+    async start(ctx, volumes, timeoutMs = 1000, lead = 0.08) {
         if (!ctx || (volumes.music <= 0 && volumes.sfx <= 0))
             return false;
         this.ctx = ctx;
         const timeout = new Promise((r) => setTimeout(() => r(null), timeoutMs));
+        // on iOS the context runs only from the RELEASE of the touch that started the intro: wait for it (same budget)
+        const running = waitRunning(ctx, timeoutMs);
         const decoded = await Promise.race([
             this.files.then((f) => Promise.all(f.map((d) => (d ? this.decode(ctx, d) : Promise.resolve(null))))),
             timeout,
         ]);
-        if (!decoded || ctx.state !== 'running')
+        if (!decoded || !(await running))
             return false;
         this.out = ctx.createGain();
         this.out.connect(ctx.destination);
@@ -101,4 +103,16 @@ export class IntroAudio {
         this.out?.disconnect();
         this.out = null;
     }
+}
+/** true as soon as the context runs (already, or within `ms`); false if it is still suspended after that */
+function waitRunning(ctx, ms) {
+    if (ctx.state === 'running')
+        return Promise.resolve(true);
+    return new Promise((resolve) => {
+        const done = (v) => { clearTimeout(timer); ctx.removeEventListener('statechange', on); resolve(v); };
+        const on = () => { if (ctx.state === 'running')
+            done(true); };
+        const timer = setTimeout(() => done(ctx.state === 'running'), ms);
+        ctx.addEventListener('statechange', on);
+    });
 }

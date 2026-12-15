@@ -53,7 +53,8 @@ export class TowerRenderer {
     }
     /* ------------------------------------------------------------ faces */
     frontBitmap(b, style, keyPrefix = 'f') {
-        const key = `${keyPrefix}:${b.index}:${b.x0}:${b.w}:${b.kind}`;
+        // keyed on the pattern anchor (not the position): the moving floor's facade is painted once, then reused
+        const key = `${keyPrefix}:${b.index}:${b.ax ?? b.x0}:${b.w}:${b.kind}`;
         const hit = this.cache.get(key);
         if (hit) {
             // refresh LRU order
@@ -72,6 +73,7 @@ export class TowerRenderer {
     }
     buildFront(b, st) {
         const u = this.unitPx;
+        const ax = b.ax ?? b.x0; // pattern anchor (see BoxSpec.ax)
         const H = this.cfg.floorHeight;
         const pw = Math.max(1, Math.ceil(b.w * u));
         const ph = Math.max(1, Math.ceil(H * u));
@@ -79,7 +81,7 @@ export class TowerRenderer {
         c.width = pw;
         c.height = ph;
         const g = c.getContext('2d');
-        const painted = this.world.paintFront?.(g, pw, ph, b.index, b.kind, st, b.x0, u) ?? false;
+        const painted = this.world.paintFront?.(g, pw, ph, b.index, b.kind, st, ax, u) ?? false;
         if (!painted) {
             // body
             const body = g.createLinearGradient(0, 0, 0, ph);
@@ -89,8 +91,8 @@ export class TowerRenderer {
             g.fillRect(0, 0, pw, ph);
             // key light from the right, world-anchored so a cut floor keeps its lighting
             const bw = this.cfg.baseWidth;
-            const lx0 = (-bw * 0.75 - b.x0) * u;
-            const lx1 = (bw * 0.75 - b.x0) * u;
+            const lx0 = (-bw * 0.75 - ax) * u;
+            const lx1 = (bw * 0.75 - ax) * u;
             const side = g.createLinearGradient(lx0, 0, lx1, 0);
             side.addColorStop(0, 'rgba(0,0,10,0.28)');
             side.addColorStop(0.55, 'rgba(0,0,0,0)');
@@ -102,10 +104,10 @@ export class TowerRenderer {
             const ww = 380;
             const wy = ph * 0.3;
             const wh = ph * 0.44;
-            const k0 = Math.floor(b.x0 / sp) - 1;
-            const k1 = Math.ceil((b.x0 + b.w) / sp) + 1;
+            const k0 = Math.floor(ax / sp) - 1;
+            const k1 = Math.ceil((ax + b.w) / sp) + 1;
             for (let k = k0; k <= k1; k++) {
-                const wx = (k * sp + (sp - ww) / 2 - b.x0) * u;
+                const wx = (k * sp + (sp - ww) / 2 - ax) * u;
                 const wpx = ww * u;
                 if (wx + wpx < 0 || wx > pw)
                     continue;
@@ -142,15 +144,15 @@ export class TowerRenderer {
             for (let k = k0; k <= k1; k++) {
                 if (k % 3 !== 0)
                     continue;
-                const sx = (k * sp - b.x0) * u;
+                const sx = (k * sp - ax) * u;
                 if (sx > 0 && sx < pw)
                     g.fillRect(sx - 0.75, 0, 1.5, ph);
             }
         }
         // world specific detailing (emblems, panels...)
-        this.world.decorateFront?.(g, pw, ph, b.index, b.kind, st, b.x0, u);
+        this.world.decorateFront?.(g, pw, ph, b.index, b.kind, st, ax, u);
         // the equipped skin re-materialises the facade, keeping its architectural detail
-        this.skin.paint?.(g, pw, ph, { index: b.index, kind: b.kind, x0: b.x0, u });
+        this.skin.paint?.(g, pw, ph, { index: b.index, kind: b.kind, x0: ax, u });
         // top trim (light strip) + bottom contact occlusion
         const th = Math.max(1.5, ph * (0.05 + 0.03 * st.glow));
         g.save();
@@ -360,7 +362,7 @@ export class TowerRenderer {
                 ctx.save();
                 ctx.translate(dx * p.s0, -dy * p.s0);
             }
-            this.drawBox(ctx, p, { index: f.index, kind: f.kind, x0: f.x0, w: f.w, y0: i * H }, up, anim.highlight(f.index), anim.highlightColor(f.index));
+            this.drawBox(ctx, p, { index: f.index, kind: f.kind, x0: f.x0, w: f.w, y0: i * H, ax: f.ax }, up, anim.highlight(f.index), anim.highlightColor(f.index));
             if (shifted)
                 ctx.restore();
         }
@@ -368,7 +370,10 @@ export class TowerRenderer {
             // the incoming floor hovers a little above its landing level
             ctx.save();
             ctx.translate(0, -anim.hover * p.s0);
-            this.drawBox(ctx, p, { index: moving.index, kind: moving.kind, x0: movingX0, w: moving.w, y0: n * H }, null, 0);
+            // its facade keeps the pattern anchor of the floor below: it is painted once and slides with the block
+            const top = n ? floors[n - 1] : null;
+            const ax = top ? top.ax ?? top.x0 : undefined;
+            this.drawBox(ctx, p, { index: moving.index, kind: moving.kind, x0: movingX0, w: moving.w, y0: n * H, ax }, null, 0);
             ctx.restore();
         }
     }

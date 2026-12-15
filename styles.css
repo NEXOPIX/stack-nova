@@ -787,8 +787,11 @@ svg { width: 20px; height: 20px; }
 .btn-claim { min-height: 44px; padding: 0 14px; font-size: 13px; animation: pop 300ms var(--ease-spring); } /* paint: .btn--success */
 .m-done { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--cyan); }
 .m-done svg { width: 16px; height: 16px; }
-.m-reroll { width: 44px; height: 44px; color: var(--ink-3); background: transparent; }
-.m-reroll svg { width: 18px; height: 18px; }
+/* the day's free change: a real button with its label (0.24.2), confirmed by a second tap */
+.m-reroll { min-height: 44px; min-width: 9.2em; justify-content: center; gap: 6px; white-space: nowrap; }  /* same width for « Changer » and « Confirmer »: nothing moves */
+@media (max-width: 360px) { .m-reroll { min-width: 8.7em; padding: 0 8px; font-size: 13px; gap: 4px; } }
+.m-reroll svg { width: 16px; height: 16px; flex: none; }
+.m-reroll.is-confirm { --b-ink: #fff; border-color: var(--select-edge); box-shadow: 0 0 0 2px rgba(127, 246, 255, 0.35); }
 
 /* chest */
 .chest-card { display: flex; gap: 14px; align-items: center; }

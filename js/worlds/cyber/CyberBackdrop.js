@@ -1,5 +1,6 @@
 import { Rng } from '../../gameplay/rng.js';
 import { Noise2D, makeCanvas, smoothstep } from '../../render/noise.js';
+import { bandBelow, groundBelow } from '../../render/decor.js';
 export class CyberBackdrop {
     constructor() {
         this.w = 1;
@@ -401,16 +402,14 @@ export class CyberBackdrop {
             // the curvature of the Earth glowing at the edge of the sea of clouds
             const glow = ctx.createLinearGradient(0, top - h * 0.12, 0, top + h * 0.05);
             glow.addColorStop(0, 'rgba(126,200,255,0)');
-            glow.addColorStop(1, 'rgba(170,225,255,0.55)');
+            glow.addColorStop(0.72, 'rgba(170,225,255,0.55)');
+            glow.addColorStop(1, 'rgba(170,225,255,0)'); // fades out at its foot too: no edge between the puffs
             ctx.fillStyle = glow;
             ctx.fillRect(0, top - h * 0.12, w, h * 0.17);
             ctx.drawImage(this.deck, -w * 0.25 + drift, top - h * 0.1, w * 1.5, h * 0.3);
             ctx.drawImage(this.deck, -w * 0.4 - drift, top + h * 0.06, w * 1.8, h * 0.4);
-            const sg = ctx.createLinearGradient(0, top + h * 0.12, 0, h);
-            sg.addColorStop(0, 'rgba(200,222,240,0.6)');
-            sg.addColorStop(1, 'rgba(150,180,210,0.95)');
-            ctx.fillStyle = sg;
-            ctx.fillRect(0, top + h * 0.12, w, h - top);
+            // shading of the sea of clouds below its first puffs: fades in (no straight line across the screen)
+            bandBelow(ctx, w, top + h * 0.12, h, h * 0.1, [200, 222, 240, 0.6], [150, 180, 210, 0.95]);
             ctx.drawImage(this.deck, -w * 0.3 + drift * 0.5, top + h * 0.3, w * 1.6, h * 0.45);
         }
     }
@@ -434,7 +433,6 @@ export class CyberBackdrop {
         if (top > this.h)
             return;
         ctx.drawImage(img, -this.w * 0.075, top, iw, ih);
-        if (baseY < this.h)
-            ctx.drawImage(img, 0, img.height - 2, img.width, 2, -this.w * 0.075, baseY - 1, iw, this.h - baseY + 1);
+        groundBelow(ctx, img, -this.w * 0.075, baseY, iw, this.h); // the layer's ground continues below it (no stretched pixels)
     }
 }

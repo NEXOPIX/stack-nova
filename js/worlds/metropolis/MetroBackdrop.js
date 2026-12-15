@@ -1,5 +1,6 @@
 import { Rng } from '../../gameplay/rng.js';
 import { Noise2D, makeCanvas, smoothstep } from '../../render/noise.js';
+import { bandBelow } from '../../render/decor.js';
 export class MetroBackdrop {
     constructor() {
         this.w = 1;
@@ -184,7 +185,10 @@ export class MetroBackdrop {
                 this.aviation.push({ x: x + bw / 2, y: top - 1, layer, ph: r.next() * 6 });
             x += bw + r.range(-3, layer ? 6 : 4);
         }
-        // atmospheric haze at the base (warm) and over the far layer
+        // atmospheric haze at the base (warm) and over the far layer — on the buildings only (source-atop, as in the
+        // other worlds): over the whole bitmap it tinted the empty sky too, and the top of the bitmap showed as a
+        // straight line across the screen (0.24.2)
+        g.globalCompositeOperation = 'source-atop';
         const fog = g.createLinearGradient(0, H * 0.3, 0, H);
         fog.addColorStop(0, `rgba(240,170,140,${haze * 0.2})`);
         fog.addColorStop(1, layer ? 'rgba(60,50,80,0.75)' : 'rgba(230,160,140,0.55)');
@@ -194,6 +198,7 @@ export class MetroBackdrop {
             g.fillStyle = 'rgba(210,150,150,0.25)';
             g.fillRect(0, 0, W, H);
         }
+        g.globalCompositeOperation = 'source-over';
         return c;
     }
     /* ================================================================ update / draw */
@@ -326,11 +331,8 @@ export class MetroBackdrop {
             const drift = Math.sin(t * 0.004) * 25;
             ctx.drawImage(this.deck, -w * 0.25 + drift, top - h * 0.12, w * 1.5, h * 0.32);
             ctx.drawImage(this.deck, -w * 0.4 - drift, top + h * 0.06, w * 1.8, h * 0.4);
-            const sg = ctx.createLinearGradient(0, top + h * 0.12, 0, h);
-            sg.addColorStop(0, 'rgba(150,140,196,0.55)');
-            sg.addColorStop(1, 'rgba(70,70,124,0.95)');
-            ctx.fillStyle = sg;
-            ctx.fillRect(0, top + h * 0.12, w, h - top);
+            // shading of the sea of clouds below its first puffs: fades in (no straight line across the screen)
+            bandBelow(ctx, w, top + h * 0.12, h, h * 0.1, [150, 140, 196, 0.55], [70, 70, 124, 0.95]);
             ctx.drawImage(this.deck, -w * 0.3 + drift * 0.5, top + h * 0.3, w * 1.6, h * 0.45);
         }
     }
@@ -363,13 +365,9 @@ export class MetroBackdrop {
             return;
         const x = -this.w * 0.075;
         ctx.drawImage(img, x, top, iw, ih);
-        if (baseY < this.h) {
-            const fg = ctx.createLinearGradient(0, baseY - 1, 0, this.h);
-            fg.addColorStop(0, layer ? 'rgba(60,50,80,0.9)' : 'rgba(200,140,140,0.7)');
-            fg.addColorStop(1, layer ? 'rgba(40,34,60,1)' : 'rgba(120,90,110,0.9)');
-            ctx.fillStyle = fg;
-            ctx.fillRect(0, baseY - 1, this.w, this.h - baseY + 1);
-        }
+        // haze at the foot of the skyline, fading in (no straight line across the screen)
+        if (baseY < this.h)
+            bandBelow(ctx, this.w, baseY, this.h, this.h * 0.03, layer ? [60, 50, 80, 0.9] : [200, 140, 140, 0.7], layer ? [40, 34, 60, 1] : [120, 90, 110, 0.9]);
         for (const a of this.aviation) {
             if (a.layer !== layer || Math.sin(this.t * 2 + a.ph) < 0.5)
                 continue;

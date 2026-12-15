@@ -123,6 +123,12 @@ export class AudioEngine {
         /** Career city screen ambience (Aubefort): world shown, night 0..1 asked, and the playing loops */
         this.cityAmb = null;
         this.playedCount = 0;
+        /**
+         * The page's ONE AudioContext (0.24.2): created on demand, shared with the NEXOPIX intro, adopted by the game
+         * (its mixing graph built, its music started) only once nothing holds it back (the intro plays).
+         */
+        this.live = null;
+        this.held = false;
         // iOS 16.4+: behave like a game (respect the silent switch, mix with the user's music)
         try {
             const s = navigator.audioSession;
@@ -130,6 +136,50 @@ export class AudioEngine {
                 s.type = 'ambient';
         }
         catch { /* not supported */ }
+        // Sound may only start inside a gesture the browser counts as a user activation. On iOS Safari the START of a
+        // touch (touchstart / pointerdown) does NOT count: the release does (touchend, pointerup), and so do a click and
+        // a key. Every one of them unlocks (or resumes after an interruption), for the whole life of the page.
+        const kick = () => this.unlock();
+        for (const t of ['pointerup', 'touchend', 'click', 'mousedown', 'keydown'])
+            window.addEventListener(t, kick, { capture: true, passive: true });
+        // back to the page: resume an existing context (never create one outside a gesture)
+        window.addEventListener('pageshow', () => { if (this.live)
+            kick(); });
+        window.addEventListener('focus', () => { if (this.live && !document.hidden)
+            kick(); });
+    }
+    /** The shared AudioContext (created now if needed; it may stay suspended until a gesture unlocks it). */
+    context() {
+        if (this.live && this.live.state !== 'closed')
+            return this.live;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC)
+            return null;
+        try {
+            this.live = new AC({ latencyHint: 'interactive' });
+        }
+        catch {
+            return null;
+        }
+        this.prime(this.live);
+        return this.live;
+    }
+    /** While held (the intro plays), the game's own sounds and music wait; released: they start at once. */
+    hold(on) {
+        this.held = on;
+        if (!on && this.live)
+            this.unlock();
+    }
+    /** a one-sample silent sound started inside a gesture fully unlocks iOS */
+    prime(c) {
+        try {
+            const b = c.createBuffer(1, 1, c.sampleRate);
+            const s = c.createBufferSource();
+            s.buffer = b;
+            s.connect(c.destination);
+            s.start(0);
+        }
+        catch { /* ignore */ }
     }
     /* ============================================================ lifecycle */
     /** Fetch the manifest + the files of a world ahead of time (no gesture required). */
@@ -152,31 +202,21 @@ export class AudioEngine {
                     this.fetchRaw(f.file);
         });
     }
+    /** Called from every gesture (and when the intro releases the sound): resume, then adopt the context. */
     unlock() {
-        if (this.ctx) {
-            if (this.ctx.state !== 'running' && !this.userSuspended)
-                this.ctx.resume().catch(() => { });
+        const c = this.context();
+        if (!c)
             return;
+        if (c.state !== 'running' && !this.userSuspended) {
+            c.resume().catch(() => { });
+            this.prime(c);
         }
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC)
-            return;
-        try {
-            this.ctx = new AC({ latencyHint: 'interactive' });
-        }
-        catch {
-            return;
-        }
-        const c = this.ctx;
-        // a tiny silent buffer started inside the gesture fully unlocks iOS
-        try {
-            const b = c.createBuffer(1, 1, c.sampleRate);
-            const s = c.createBufferSource();
-            s.buffer = b;
-            s.connect(c.destination);
-            s.start(0);
-        }
-        catch { /* ignore */ }
+        if (!this.ctx && !this.held)
+            this.adopt(c);
+    }
+    /** builds the game's mixing graph on the shared context, then starts the world (once) */
+    adopt(c) {
+        this.ctx = c;
         this.master = c.createGain();
         this.master.gain.value = 0.95;
         const comp = c.createDynamicsCompressor();
@@ -217,11 +257,6 @@ export class AudioEngine {
                 this.ctx.resume().catch(() => { });
             }
         };
-        const kick = () => this.unlock();
-        window.addEventListener('keydown', kick, { capture: true });
-        window.addEventListener('pageshow', kick);
-        window.addEventListener('focus', () => { if (!document.hidden)
-            kick(); });
         void this.loadManifest().then(() => {
             void this.ensureSprite('ui');
             if (this.bank)
