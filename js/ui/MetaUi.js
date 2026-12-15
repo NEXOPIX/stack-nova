@@ -377,7 +377,7 @@ export class MetaUi {
         const tile = (label, icon, tone, r, unit) => {
             const worlds = Object.entries(r.perWorld).filter(([, v]) => v > 0);
             return `<div class="rec tile">${ic(icon, tone, 'glow')}<div class="rec-main"><span>${label}</span><b class="num">${r.value ? unit(r.value) : '—'}</b>
-        ${worlds.length > 1 ? `<small>${worlds.map(([w, v]) => `${escapeHtml(this.worldName(w))} ${unit(v)}`).join(' · ')}</small>` : worlds.length ? `<small>${escapeHtml(this.worldName(worlds[0][0]))}</small>` : '<small>Aucune partie</small>'}</div></div>`;
+        ${worlds.length > 1 ? `<small class="rec-worlds">${worlds.map(([w, v]) => `<span>${escapeHtml(this.worldName(w))} ${unit(v)}</span>`).join('<i aria-hidden="true">&nbsp;· </i>')}</small>` : worlds.length ? `<small>${escapeHtml(this.worldName(worlds[0][0]))}</small>` : '<small>Aucune partie</small>'}</div></div>`;
         };
         return `<section class="pcard rec-panel" aria-label="Records"><div class="pcard-head"><h3>${ic('trophy', 'gold')}Records personnels</h3><span class="muted">tous univers</span></div>
       <div class="rec-grid">${tile('Record personnel', 'trophy', 'gold', sc, (v) => `${fmt(v)} pts`)}${tile('Meilleure hauteur', 'bars', 'violet', ht, (v) => `${fmt(v)} ét.`)}${tile('Meilleur combo', 'bolt', 'magenta', cb, (v) => `×${v}`)}</div></section>`;

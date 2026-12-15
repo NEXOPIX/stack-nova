@@ -211,6 +211,8 @@ export class CyberBackdrop {
                     d *= smoothstep(0.05, 0.4, v) * (1 - smoothstep(0.82, 0.98, v));
                 else
                     d *= smoothstep(0.0, 0.16, 1 - v + (f - 0.5) * 0.35);
+                if (kind === 'deck')
+                    d *= 1 - smoothstep(0.9, 1, v); // nothing left on the last rows: the edge of the image never shows as a line
                 const lit = Math.min(1, Math.max(0, 0.55 + (1 - v) * 0.4 + (f - 0.5) * 0.5));
                 const i = (y * cw + x) * 4;
                 img.data[i] = 190 + 65 * lit;

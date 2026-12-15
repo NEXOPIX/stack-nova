@@ -63,6 +63,10 @@ export class MetroBackdrop {
                     d = smoothstep(0.42, 0.62, f * 0.8 + shape * 0.35);
                     if (kind === 'bank')
                         d *= smoothstep(0.05, 0.4, v) * (1 - smoothstep(0.82, 0.98, v));
+                    else
+                        d *= smoothstep(0.0, 0.16, 1 - v + (f - 0.5) * 0.35); // soft, ragged base, as in the other worlds
+                    if (kind === 'deck')
+                        d *= 1 - smoothstep(0.9, 1, v); // nothing left on the last rows: the edge of the image never shows as a line
                     lit = Math.min(1, Math.max(0, 0.35 + (1 - v) * 0.45 + u * 0.3 + (f - 0.5) * 0.6));
                 }
                 const i = (y * cw + x) * 4;

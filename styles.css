@@ -1563,7 +1563,19 @@ input[type="range"]::-webkit-slider-thumb { margin-top: -8px; box-shadow: 0 0 0 
 .rec-main span { font-size: 12.5px; color: var(--ink-2); }
 .rec-main b { font: 700 24px/1.1 var(--f-ui); }
 .rec-main small { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (min-width: 420px) { .rec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rec { flex-direction: column; align-items: flex-start; } }
+/* one record per world: the list wraps between worlds (never inside « Space City 1 383 pts ») and never leaves its card */
+.rec-main small.rec-worlds { white-space: normal; line-height: 1.45; }
+.rec-worlds span { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.rec-worlds i { font-style: normal; }
+/* 3 cards side by side from 560 px (below: one card per row, as on a 393 pt iPhone); there, one world per line,
+   wrapped inside the card if it is still too long — never cut, never past the card */
+@media (min-width: 560px) {
+  .rec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rec { flex-direction: column; align-items: flex-start; }
+  .rec-main { align-self: stretch; }
+  .rec-worlds span { display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .rec-worlds i { display: none; }
+}
 .stat-note { margin: 10px 2px 0; line-height: 1.4; }
 .earn-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-bottom: 8px; }
 .earn-ic svg { width: 30px; height: 30px; }

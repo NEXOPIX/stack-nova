@@ -278,6 +278,8 @@ export class DinoBackdrop {
                 // ragged, soft cloud base (no straight cut-off line)
                 else
                     d *= smoothstep(0.0, 0.16, 1 - v + (f - 0.5) * 0.35);
+                if (kind === 'deck')
+                    d *= 1 - smoothstep(0.9, 1, v); // nothing left on the last rows: the edge of the image never shows as a line
                 let lit = Math.min(1, Math.max(0, 0.4 + (1 - v) * 0.45 + u * 0.25 + (f - 0.5) * 0.6));
                 if (kind === 'deck')
                     lit *= 0.75 + 0.25 * (1 - smoothstep(0.6, 1, v)); // greyer underside
