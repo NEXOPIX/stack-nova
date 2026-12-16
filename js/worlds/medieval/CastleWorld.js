@@ -2,6 +2,7 @@ import { WorldIds } from '../../core/ids.js';
 import { hash01 } from '../../gameplay/rng.js';
 import { CastleBackdrop } from './CastleBackdrop.js';
 import { CastleArchitecture } from './CastleArchitecture.js';
+import { MedievalPlate } from './MedievalPlate.js';
 /** MÉDIÉVAL: a castle-town tower in a golden kingdom; rose-gold dusk and a crescent moon above the clouds. */
 export class CastleWorld {
     constructor() {
@@ -15,6 +16,7 @@ export class CastleWorld {
         };
         this.backdrop = new CastleBackdrop();
         this.arch = new CastleArchitecture();
+        this.plate = new MedievalPlate();
         this.styles = new Map();
         this.t = 0;
         this.h = 1;
@@ -24,6 +26,7 @@ export class CastleWorld {
         this.h = h;
         this.q = quality;
         this.backdrop.resize(w, h, dpr, quality);
+        this.plate.load();
     }
     update(dt, _view) {
         this.t += dt;
@@ -46,12 +49,19 @@ export class CastleWorld {
         this.arch.paint(g, w, h, index, kind, st, x0, u);
         return true;
     }
-    /** cobbled courtyard: a well, barrels and hay, torches on posts, the moat at the front */
+    /**
+     * The painted wooden platform (MedievalPlate), its deck's front edge on the courtyard's; until it is loaded, the
+     * cobbled courtyard: a well, barrels and hay, torches on posts, the moat at the front.
+     */
     drawGround(ctx, view, bw, depth) {
         const p = view.proj;
         const x0 = -bw * 1.25, x1 = bw * 1.25;
         const z0 = -3200, z1 = depth + 6000;
         const yTop = 0, yBot = -bw * 0.12;
+        if (this.plate.ready) {
+            this.plate.draw(ctx, p.sx(x0, z0), p.sx(x1, z0), p.sy(yTop, z0), this.h, this.t, this.q);
+            return;
+        }
         if (p.sy(yTop, z0) > this.h + 20)
             return;
         const fl = p.sx(x0, z0), fr = p.sx(x1, z0), fy = p.sy(yTop, z0);
