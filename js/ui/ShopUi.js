@@ -27,21 +27,19 @@ const FX_ART = {
     'fxw.goldrain': '<g stroke="#e9c47a" stroke-width="2" stroke-linecap="round">' + Array.from({ length: 12 }, (_, i) => `<path d="M${10 + i * 5} ${10 + ((i * 17) % 30)} v6"/>`).join('') + '</g>',
     'fxw.snow': '<g fill="#ffffff">' + Array.from({ length: 16 }, (_, i) => `<circle cx="${10 + ((i * 31) % 60)}" cy="${10 + ((i * 19) % 56)}" r="${1 + (i % 3) * 0.7}"/>`).join('') + '</g>',
 };
-const BADGE_ART = {
-    'badge.star': '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" fill="#ffe58a"/>',
-    'badge.bolt': '<path d="M13 2 L5 13 h6 l-1 9 8-12 h-6z" fill="#7ff6ff"/>',
-    'badge.diamond': '<path d="M12 3l7 7-7 11-7-11z" fill="#bff7ff"/><path d="M5 10h14M12 3v18" stroke="#fff" stroke-width=".8" opacity=".6"/>',
-    'badge.flame': '<path d="M12 22c-4 0-7-3-7-7 0-4 4-6 4-11 3 2 4 5 4 7 1-1 2-3 2-4 3 3 4 6 4 8 0 4-3 7-7 7z" fill="#ff8a3a"/><path d="M12 22c-2 0-3-1.5-3-3.5S12 14 12 14s3 2.5 3 4.5S14 22 12 22z" fill="#ffe08a"/>',
-    'badge.comet': '<circle cx="16" cy="8" r="4" fill="#cbb8ff"/><path d="M13 11 L3 21 M14.5 12.5 L7 21" stroke="#cbb8ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>',
-    'badge.crown': '<path d="M3 18 L4 7 L9 12 L12 5 L15 12 L20 7 L21 18 Z" fill="#e9c47a"/><rect x="3" y="18" width="18" height="3" rx="1" fill="#b8903e"/>',
-    'badge.flint': '<path d="M12 2 L18 10 L15 21 L9 21 L6 10 Z" fill="#9a9284"/><path d="M12 2 L15 10 L12 21 M12 2 L9 10 L12 21" stroke="#5a544a" stroke-width=".9" fill="none"/><path d="M9.5 15h5" stroke="#d8ccb4" stroke-width=".8"/>',
-    'badge.orbit': '<circle cx="12" cy="12" r="5" fill="#9ff4ff"/><ellipse cx="12" cy="12" rx="10.5" ry="3.6" fill="none" stroke="#ffffff" stroke-width="1.4" transform="rotate(-18 12 12)"/><circle cx="20.5" cy="9.2" r="1.4" fill="#ffb8f0"/>',
-    'badge.shield': '<path d="M12 2.5 L20 5.5 V12 C20 17 16.5 20.2 12 21.8 C7.5 20.2 4 17 4 12 V5.5 Z" fill="#2a4aa8"/><path d="M12 2.5 L20 5.5 V12 C20 17 16.5 20.2 12 21.8 Z" fill="#b0302a"/><path d="M12 2.5 L20 5.5 V12 C20 17 16.5 20.2 12 21.8 C7.5 20.2 4 17 4 12 V5.5 Z" fill="none" stroke="#f4cc5a" stroke-width="1.4"/><path d="M12 7 l1.3 2.7 3 .4 -2.2 2 .6 3 -2.7 -1.5 -2.7 1.5 .6 -3 -2.2 -2 3 -.4z" fill="#f4cc5a"/>',
-    'badge.snow': '<g stroke="#e8faff" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></g>',
+/** the shop badges (0.24.3): one picture per badge, cut from the badge sheet (tools/art/extract_badges.py, art/badges/),
+ *  in 64, 128 and 256 px — the screen picks the size it needs (srcset), sharp from the name tag to the purchase sheet */
+const BADGE_FILE = {
+    'badge.star': 'etoile', 'badge.bolt': 'eclair', 'badge.flint': 'silex', 'badge.orbit': 'orbite', 'badge.shield': 'ecu',
+    'badge.diamond': 'diamant', 'badge.flame': 'flamme', 'badge.snow': 'flocon', 'badge.comet': 'comete', 'badge.crown': 'couronne',
 };
-export function badgeSvg(id) {
-    const a = BADGE_ART[id];
-    return a ? `<svg viewBox="0 0 24 24" class="badge-ic" aria-hidden="true">${a}</svg>` : '';
+/** the badge's picture, drawn about `px` CSS pixels wide where it is shown; '' for « no badge » */
+export function badgeArt(id, px = 20) {
+    const f = BADGE_FILE[id];
+    if (!f)
+        return '';
+    const b = `ui/badges/badge-${f}`;
+    return `<img class="badge-ic" src="${b}-128.png" srcset="${b}-64.png 64w, ${b}-128.png 128w, ${b}-256.png 256w" sizes="${px}px" alt="" aria-hidden="true" decoding="async" draggable="false">`;
 }
 export class ShopUi {
     constructor(ui, meta, fb, prev, goObjectives) {
@@ -209,7 +207,7 @@ export class ShopUi {
             case 'frame': return this.photoFrame(it.id);
             case 'banner': return small ? `<span class="banner-sw ${escapeHtml(it.id.replace('.', '-'))}"></span>` : bannerPreview(it, { locked: !this.meta.wallet.owns(it.id) });
             case 'title': return `<span class="title-pill">${escapeHtml(it.name)}</span>`;
-            case 'badge': return `<span class="badge-big">${badgeSvg(it.id) || '—'}</span>`;
+            case 'badge': return `<span class="badge-big">${badgeArt(it.id, small ? 40 : 90) || '—'}</span>`;
             case 'skin': return `<img class="pv-img" alt="" src="${this.prev.skin(it.id)}">`;
             case 'theme': return small ? `<span class="theme-dot"></span>` : `<img class="pv-img pv-wide" alt="" src="${this.prev.theme(it.world)}">`;
             case 'bonus': return `<span class="bonus-art r-${it.rarity}">${BONUS_ICON[it.id] ?? ''}</span>`;

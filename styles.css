@@ -1139,9 +1139,14 @@ input[type="range"]:focus-visible { outline: 2px solid var(--v300); outline-offs
 .tag-limited { background: rgba(134, 217, 230, 0.2); color: #c9f4fa; border: 1px solid rgba(134, 217, 230, 0.4); }
 .bundle .tag, .bundle-info .tag { position: static; display: inline-block; margin-bottom: 6px; }
 .title-pill { padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--gold); background: rgba(233, 196, 122, 0.1); border: 1px solid rgba(233, 196, 122, 0.35); }
-.badge-big svg { width: 52px; height: 52px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
+.badge-big svg, .badge-big img { width: 52px; height: 52px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
+/* 0.24.3: the badges are pictures (square, with a margin for their own shadow): a little larger than the old icons */
+.badge-big img.badge-ic { width: 60px; height: 60px; margin: 0; vertical-align: middle; object-fit: contain; }
 .badge-ic { width: 16px; height: 16px; margin-left: 5px; vertical-align: -2px; flex: none; }
+img.badge-ic { width: 19px; height: 19px; vertical-align: -4px; object-fit: contain; -webkit-user-drag: none; user-select: none; }
 .hero-name .badge-ic { width: 20px; height: 20px; }
+.hero-name img.badge-ic { width: 25px; height: 25px; }
+.custom-row img.badge-ic { width: 30px; height: 30px; margin: 0; flex: none; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); } /* the equipped badge itself in Profil › Personnalisation */
 .hero-title { color: var(--gold); }
 .bonus-art { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 18px; color: #e8deff; background: radial-gradient(circle at 35% 30%, #5a40b8, #1e1340); border: 1px solid var(--line-2); }
 .bonus-art.r-rare { color: #c9f4fa; }
@@ -1171,6 +1176,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--v300); outline-offs
 .bundle-art .mini .pv-img, .bundle-art .mini .banner-sw { height: 100%; }
 .bundle-art .mini .title-pill { font-size: 8px; padding: 2px 3px; }
 .bundle-art .mini .badge-big svg, .bundle-art .mini .fx-art { width: 34px; height: 34px; }
+.bundle-art .mini .badge-big img.badge-ic { width: 40px; height: 40px; }
 
 /* buy sheet */
 .buy-card { text-align: center; }
@@ -1180,6 +1186,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--v300); outline-offs
 .buy-art .avatar.av-md, .buy-art .avatar.av-sm { width: 96px; height: 96px; }
 .buy-art .banner-sw { width: 90%; height: 110px; }
 .buy-art .badge-big svg { width: 80px; height: 80px; }
+.buy-art .badge-big img.badge-ic { width: 92px; height: 92px; }
 .buy-art .fx-art { width: 140px; height: 140px; }
 .buy-art .bonus-art { width: 96px; height: 96px; }
 .buy-art .bonus-art svg { width: 52px; height: 52px; }

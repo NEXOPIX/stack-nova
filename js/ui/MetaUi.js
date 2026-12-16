@@ -7,7 +7,7 @@ import { RecordIds, StatIds } from '../core/ids.js';
 import { VICTORY_MIN_HEIGHT } from '../meta/goals.js';
 import { loadPhoto, processPhoto, savePhoto } from '../save/PhotoStore.js';
 import { BONUS_ICON, ICON, achIconSvg, avatarMedal, avatarSvg, bannerPreview, escapeHtml, frameArt, ic, mailboxArt } from './art.js';
-import { badgeSvg } from './ShopUi.js';
+import { badgeArt } from './ShopUi.js';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
 /** wallet chips: exact up to 99 999, then « 123,4 k » / « 1,23 M » (rounded DOWN, never overstated) */
@@ -125,7 +125,7 @@ export class MetaUi {
         const m = this.meta;
         const lv = m.level();
         $('home-avatar').innerHTML = this.avatarHtml('sm');
-        $('home-name').innerHTML = `${escapeHtml(this.displayName())}${badgeSvg(m.data.profile.badge)}`;
+        $('home-name').innerHTML = `${escapeHtml(this.displayName())}${badgeArt(m.data.profile.badge, 18)}`;
         const title = ITEM_BY_ID.get(m.data.profile.title);
         $('home-rank').textContent = title && title.id !== 'title.none' ? title.name : m.rank();
         $('home-level').textContent = String(lv.level);
@@ -458,8 +458,8 @@ export class MetaUi {
       <ol class="best-runs">${list.map((r, i) => `<li class="${i < 3 ? `top${i + 1}` : ''}"><span class="br-rank num">${i + 1}</span><div class="br-main"><b class="num">${fmt(r.score)} pts</b><small>${r.height} ét. · ×${r.bestCombo} · ${escapeHtml(this.worldName(r.world))}${r.height >= VICTORY_MIN_HEIGHT ? ' · <em>victoire</em>' : ''}</small></div><time>${date(r.t)}</time></li>`).join('')}</ol>
       ${best.length > 5 ? `<button class="btn btn--nav br-more" data-act="runs">${this.showAllRuns ? 'Réduire' : `Voir les ${best.length}`}</button>` : ''}</section>`;
     }
-    customRow(key, icon, tone, label, value, attrs) {
-        return `<button class="custom-row card-tap" data-row="${key}" ${attrs}>${ic(icon, tone, 'glow')}<span>${label}</span><small>${escapeHtml(value)}</small><svg class="chev" aria-hidden="true"><use href="#ic-chev"/></svg></button>`;
+    customRow(key, icon, tone, label, value, attrs, art = '') {
+        return `<button class="custom-row card-tap" data-row="${key}" ${attrs}>${art || ic(icon, tone, 'glow')}<span>${label}</span><small>${escapeHtml(value)}</small><svg class="chev" aria-hidden="true"><use href="#ic-chev"/></svg></button>`;
     }
     renderProfile() {
         const m = this.meta;
@@ -498,7 +498,7 @@ export class MetaUi {
         <svg class="sparkle s2" style="right:48px;top:16px"><use href="#ic-sparkle"/></svg><svg class="sparkle" style="right:22px;top:46px"><use href="#ic-sparkle"/></svg>
         <button class="hero-avatar tap-press${frameArt(d.profile.frame) ? ' has-frame' : ''}" data-act="pick" data-type="avatar" aria-label="Changer d'avatar">${this.avatarHtml('lg')}<span class="hero-edit">${ic('pencil', 'ink')}</span></button>
         <div class="hero-id">
-          <button class="hero-name tap-press" data-act="name" aria-label="Changer de pseudo"><b>${escapeHtml(this.displayName())}</b>${badgeSvg(d.profile.badge)}${ic('pencil', 'violet')}</button>
+          <button class="hero-name tap-press" data-act="name" aria-label="Changer de pseudo"><b>${escapeHtml(this.displayName())}</b>${badgeArt(d.profile.badge, 24)}${ic('pencil', 'violet')}</button>
           <p class="hero-rank">${ic('crown', 'gold', 'glow')}${d.profile.title !== 'title.none' ? `<span class="hero-title">${escapeHtml(ITEM_BY_ID.get(d.profile.title)?.name ?? '')}</span><span class="sep">·</span>` : ''}<span>${escapeHtml(m.rank())}</span></p>
           <div class="hero-lv"><span class="lv-hex num">${lv.level}</span><span class="bar"><i style="width:${Math.round(lv.progress * 100)}%"></i></span><span class="xp">${fmt(lv.xp)} / ${fmt(lv.need)} XP</span></div>
         </div>
@@ -517,7 +517,7 @@ export class MetaUi {
           ${this.customRow('frame', 'frame', 'cobalt', 'Cadre', `${owned('frame')}/${total('frame')}`, 'data-act="inv" data-cat="frame" data-type="frame"')}
           ${this.customRow('banner', 'flag', 'magenta', 'Bannière', `${owned('banner')}/${total('banner')}`, 'data-act="inv" data-cat="banner" data-type="banner"')}
           ${this.customRow('title', 'star', 'gold', 'Titre', ITEM_BY_ID.get(d.profile.title)?.name ?? '', 'data-act="inv" data-cat="cosmetic" data-sub="title"')}
-          ${this.customRow('badge', 'shield', 'gold', 'Badge', ITEM_BY_ID.get(d.profile.badge)?.name ?? '', 'data-act="inv" data-cat="cosmetic" data-sub="badge"')}
+          ${this.customRow('badge', 'shield', 'gold', 'Badge', ITEM_BY_ID.get(d.profile.badge)?.name ?? '', 'data-act="inv" data-cat="cosmetic" data-sub="badge"', badgeArt(d.profile.badge, 30))}
           ${this.customRow('skin', 'tower', 'cyan', 'Skin de tour', ITEM_BY_ID.get(d.profile.skin)?.name ?? '', 'data-act="inv" data-cat="cosmetic" data-sub="skin"')}
           ${this.customRow('fx', 'spark', 'magenta', 'Effets', 'construction, chute, victoire', 'data-act="inv" data-cat="cosmetic" data-sub="fx"')}
           ${this.customRow('theme', 'planet', 'cobalt', 'Thème', ITEM_BY_ID.get(d.profile.theme)?.name ?? '', 'data-act="inv" data-cat="cosmetic" data-sub="theme"')}

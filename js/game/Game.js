@@ -33,6 +33,10 @@ const TOP_Y = 0.56; // where the roof of the tower sits while playing
 const HOME_TOP_Y = 0.55; // roof position on the home screen
 /** hover gap of the incoming floor, as a fraction of a floor height */
 const HOVER = 0.14;
+/** Second Life (bonus.revive): floors the tower goes back after a fatal miss, and the rewind animation (seconds) */
+const SECOND_LIFE_FLOORS = 5;
+const REWIND_STAGGER = 0.085;
+const REWIND_EACH = 0.3;
 export class Game {
     constructor() {
         this.bgDpr = 1;
@@ -100,6 +104,10 @@ export class Game {
         this.shieldActive = false;
         this.boostActive = false;
         this.revivedThisRun = false;
+        /** Second Life: the floors taken off, vanishing upward one after the other (top first) */
+        this.rewindFx = null;
+        /** game time before which taps are ignored (Second Life: the rewind, then the block coming in) */
+        this.inputHoldUntil = 0;
         this.undoneThisFloor = false;
         this.bonusesUsed = [];
         /** small scheduler for delayed cosmetic effects (real time) */
@@ -305,6 +313,10 @@ export class Game {
     bindInput() {
         const onTap = (stamp) => {
             if (this.state !== 'playing')
+                return;
+            // Second Life: while the tower rewinds and until the block comes in again, taps do nothing (a tap there used
+            // to drop the block at its start, off the tower: a second loss at once)
+            if (this.gameTime < this.inputHoldUntil)
                 return;
             this.drop(this.tapTime(stamp));
         };
@@ -631,6 +643,8 @@ export class Game {
         }
         this.engine = new StackEngine(this.mode.config, this.level ? this.level.seed : (Math.random() * 2 ** 31) | 0);
         this.debris = [];
+        this.rewindFx = null;
+        this.inputHoldUntil = 0;
         this.flashMap.clear();
         this.pulses = [];
         this.swayAmp = 0;
@@ -711,7 +725,49 @@ export class Game {
         }
         this.revivedThisRun = true;
         this.bonusesUsed.push('bonus.revive');
-        this.resumeAfterMiss('SECONDE CHANCE');
+        this.secondLife();
+    }
+    /**
+     * Second Life (0.24.3): the tower goes back SECOND_LIFE_FLOORS validated floors (down to the foundation at most)
+     * and the run goes on from there, as it was then: a wider and slower block, a real chance. The floors taken off
+     * vanish upward one after the other (a rewind), the camera comes down, then the block comes in.
+     */
+    secondLife() {
+        const e = this.engine;
+        const n = Math.min(SECOND_LIFE_FLOORS, e.height);
+        const animMs = n ? ((n - 1) * REWIND_STAGGER + REWIND_EACH) * 1000 : 0;
+        const removed = e.rewind(SECOND_LIFE_FLOORS, this.gameTime, animMs + 250);
+        if (!removed) {
+            this.resumeAfterMiss('SECONDE CHANCE');
+            return;
+        } // no history (cannot happen in a run): same floor
+        this.state = 'playing';
+        this.rewindFx = removed.length ? { floors: removed, t: 0 } : null;
+        this.inputHoldUntil = e.moving.spawnTime;
+        for (const f of removed) {
+            this.debris = this.debris.filter((d) => d.index !== f.index);
+            this.breakFx.drop(f.index);
+            this.flashMap.delete(f.index);
+        }
+        this.swayAmp = 0;
+        this.undoneThisFloor = false;
+        // the « perfect start » counts the perfect floors from the foundation: recount it on the floors that remain
+        let ps = 0;
+        while (ps < e.height && e.floors[ps + 1].perfect)
+            ps++;
+        this.perfectStart = ps;
+        this.perfectStartOpen = ps === e.height;
+        const H = e.cfg.floorHeight, top = e.top;
+        this.fx.flashColor = '150,220,255';
+        this.fx.flash = 0.45;
+        this.fx.ripple(top.x0, top.w, e.floors.length * H, 0, e.cfg.depth, '#86d9e6', true);
+        this.fx.popup('SECONDE CHANCE', removed.length ? `${removed.length} étage${removed.length > 1 ? 's' : ''} en arrière` : 'la partie continue', top.x0 + top.w / 2, e.floors.length * H, '#86d9e6', true);
+        this.audio.bonus('revive');
+        this.audio.setMode('play');
+        this.ui.updateHud(e.score, e.height, e.combo, e.crystals, this.recordAtStart, this.recordBeaten);
+        this.constructionUi.updateHud(e.height, e.perfects, e.top.w / e.cfg.baseWidth);
+        this.updateCameraTarget();
+        this.refreshBonusHud();
     }
     declineRevive() {
         if (!this.reviveOffer)
@@ -769,6 +825,7 @@ export class Game {
         this.audio.setMode('menu');
         this.engine.reset();
         this.debris = [];
+        this.rewindFx = null;
         this.fx.clear();
         this.buildFx.clear();
         this.breakFx.clear();
@@ -1088,6 +1145,11 @@ export class Game {
         this.proj.camX = this.camXTarget;
     }
     update(dt) {
+        if (this.rewindFx) {
+            this.rewindFx.t += dt;
+            if (this.rewindFx.t > (this.rewindFx.floors.length - 1) * REWIND_STAGGER + REWIND_EACH)
+                this.rewindFx = null;
+        }
         // state transitions
         if (this.state === 'dying' && this.reviveOffer && performance.now() > this.reviveDeadline)
             this.declineRevive();
@@ -1296,6 +1358,17 @@ export class Game {
         this.buildFx.draw(c, p, 'back');
         this.breakFx.draw(c, p, 'back');
         this.renderer.drawTower(c, p, e.floors, this.state === 'playing' || this.state === 'paused' ? e.moving : null, mx, this.H, this.anim);
+        if (this.rewindFx) {
+            // Second Life: the floors taken off rise and fade away one after the other, top first (a rewind)
+            const H = e.cfg.floorHeight, rf = this.rewindFx;
+            for (let i = rf.floors.length - 1; i >= 0; i--) {
+                const f = rf.floors[i];
+                const k = Math.min(1, Math.max(0, (rf.t - i * REWIND_STAGGER) / REWIND_EACH));
+                if (k >= 1)
+                    continue;
+                this.renderer.drawGhost(c, p, { index: f.index, kind: f.kind, x0: f.x0, w: f.w, y0: f.index * H + k * k * H * 1.4, ax: f.ax }, 1 - k * k, 0.25 + 0.5 * k);
+            }
+        }
         this.drawRecordLine(c);
         this.drawGoalLine(c);
         for (const d of this.debris)

@@ -13,6 +13,8 @@ export class StackEngine {
         this.crystals = 0;
         /** state right before the last drop: enables Undo and Revive (bonuses) */
         this.snap = null;
+        /** state right before each of the last drops, by the index of the block dropped: Second Life rewinds through it */
+        this.trail = new Map();
         /** floors left to place at reduced speed (Slow bonus) */
         this.slowLeft = 0;
         this.slowFactor = 0.65;
@@ -34,6 +36,7 @@ export class StackEngine {
         this.perfects = 0;
         this.crystals = 0;
         this.snap = null;
+        this.trail.clear();
         this.slowLeft = 0;
     }
     /** Number of floors stacked on the foundation. */
@@ -118,6 +121,33 @@ export class StackEngine {
         this.state = 'playing';
         return true;
     }
+    /**
+     * Second Life: after a miss, the tower goes back `n` VALIDATED floors (fewer if it is lower: down to the foundation,
+     * never further) and the run continues from there exactly as it was then: the floors, the incoming block (its width,
+     * its kind, its speed), the score, the combo, the perfects, the crystals, the random draw. The best combo of the run
+     * is kept. The block comes in again after `delay` ms. Returns the floors taken off (top first), or null.
+     */
+    rewind(n, time, delay = 250) {
+        if (this.state !== 'over')
+            return null;
+        const missed = this.snap ? this.snap.moving.index : this.top.index + 1; // the block that fell
+        const target = Math.max(1, missed - Math.max(1, n));
+        const keys = [...this.trail.keys()].filter((k) => k >= target && k <= missed).sort((a, b) => a - b);
+        if (!keys.length)
+            return null;
+        const s = this.trail.get(keys[0]);
+        const removed = this.floors.slice(s.floors.length).reverse();
+        const best = Math.max(this.bestCombo, s.bestCombo);
+        this.snap = s;
+        this.restore(time);
+        this.bestCombo = best;
+        this.moving.spawnTime = time + delay;
+        for (const k of this.trail.keys())
+            if (k > keys[0])
+                this.trail.delete(k);
+        this.state = 'playing';
+        return removed;
+    }
     restore(time) {
         const s = this.snap;
         this.floors = s.floors.slice();
@@ -175,6 +205,11 @@ export class StackEngine {
             floors: this.floors.slice(), moving: { ...m }, score: this.score, combo: this.combo, bestCombo: this.bestCombo,
             perfects: this.perfects, crystals: this.crystals, rng: this.rng.state, slowLeft: this.slowLeft,
         };
+        // keep the state before this drop (and the 8 before it); anything recorded for higher blocks is obsolete
+        this.trail.set(m.index, this.snap);
+        for (const k of this.trail.keys())
+            if (k > m.index || k < m.index - 8)
+                this.trail.delete(k);
         if (this.slowLeft > 0)
             this.slowLeft--;
         const w = m.w;

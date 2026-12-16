@@ -377,6 +377,15 @@ export class TowerRenderer {
             ctx.restore();
         }
     }
+    /** a floor fading away (Second Life rewind): drawn at `alpha`, tinted cyan by `tint` */
+    drawGhost(ctx, p, b, alpha, tint) {
+        if (alpha <= 0.01)
+            return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        this.drawBox(ctx, p, b, null, tint, '#86d9e6');
+        ctx.restore();
+    }
     drawDebris(ctx, p, d) {
         const H = this.cfg.floorHeight;
         const pivX = p.sx(d.px, 0) + d.ox * p.s0;
