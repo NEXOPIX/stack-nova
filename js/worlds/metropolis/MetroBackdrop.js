@@ -1,6 +1,7 @@
 import { Rng } from '../../gameplay/rng.js';
 import { Noise2D, makeCanvas, smoothstep } from '../../render/noise.js';
 import { bandBelow } from '../../render/decor.js';
+import { ModerneScenery } from './ModerneScenery.js';
 export class MetroBackdrop {
     constructor() {
         this.w = 1;
@@ -18,6 +19,7 @@ export class MetroBackdrop {
         this.nextFlock = 2;
         this.aviation = [];
         this.cars = [];
+        this.scenery = new ModerneScenery();
     }
     resize(w, h, dpr, q) {
         this.w = w;
@@ -39,6 +41,7 @@ export class MetroBackdrop {
         const n = q === 0 ? 6 : 14;
         for (let i = 0; i < n; i++)
             this.cars.push({ x: this.rng.range(-1, 1), v: this.rng.range(0.05, 0.12) * (i % 2 ? 1 : -1), lane: i % 2, c: i % 2 ? '#ffe6b0' : '#ff5a4a' });
+        this.scenery.resize(w, h, q);
     }
     /* ================================================================ builders */
     /** clouds from thresholded fBm, lit from the right and from below by the low sun */
@@ -228,24 +231,42 @@ export class MetroBackdrop {
         const { w, h, t } = this;
         const altPx = Math.max(0, view.altitude * view.proj.s0);
         const night = smoothstep(h * 1.2, h * 2.4, altPx); // 0 golden hour .. 1 night above the clouds
+        if (this.scenery.ready) {
+            this.scenery.draw(ctx, altPx, night, t, {
+                afterSky: () => { this.drawStars(ctx, altPx, night); this.drawPlanes(ctx, altPx); },
+                afterFar: () => this.drawBirds(ctx, altPx),
+            });
+            this.drawCloudDeck(ctx, altPx);
+            return;
+        }
         if (this.t - this.farAt > 0.25 || Math.abs(altPx - this.farAlt) > 1.5) {
             this.farAt = this.t;
             this.farAlt = altPx;
             this.paintFar(altPx, night);
         }
         ctx.drawImage(this.far, 0, 0, w, h);
-        // stars fade in above the clouds
+        this.drawStars(ctx, altPx, night);
+        // high cirrus
+        ctx.globalAlpha = 0.85 * (1 - night * 0.6);
+        ctx.drawImage(this.cirrus, -w * 0.2 + Math.sin(t * 0.01) * 20, h * 0.02 + altPx * 0.05, w * 1.4, h * 0.5);
+        ctx.globalAlpha = 1;
+        this.drawPlanes(ctx, altPx);
+        this.drawProceduralCity(ctx, altPx);
+        this.drawCloudDeck(ctx, altPx);
+    }
+    /** stars fade in above the clouds */
+    drawStars(ctx, altPx, night) {
+        const { w, h } = this;
         if (night > 0.02) {
             ctx.globalAlpha = night * 0.9;
             ctx.drawImage(this.stars, 0, (altPx * 0.02) % h, w, h);
             ctx.drawImage(this.stars, 0, ((altPx * 0.02) % h) - h, w, h);
             ctx.globalAlpha = 1;
         }
-        // high cirrus
-        ctx.globalAlpha = 0.85 * (1 - night * 0.6);
-        ctx.drawImage(this.cirrus, -w * 0.2 + Math.sin(t * 0.01) * 20, h * 0.02 + altPx * 0.05, w * 1.4, h * 0.5);
-        ctx.globalAlpha = 1;
-        // planes with contrails and blinking lights
+    }
+    /** planes with contrails and blinking lights */
+    drawPlanes(ctx, altPx) {
+        const t = this.t;
         for (const p of this.planes) {
             const y = p.y + altPx * 0.08;
             if (p.trail) {
@@ -267,6 +288,10 @@ export class MetroBackdrop {
                 ctx.fillRect(p.x, y - 1, 1.6, 1.6);
             }
         }
+    }
+    /** the procedural horizon: cloud bank, sun, the two skylines and the birds (fallback while the painted decor loads) */
+    drawProceduralCity(ctx, altPx) {
+        const { w, h, t } = this;
         // cloud bank on the horizon (low) and the cloud deck we climb through
         const horizon = h * 0.9 + altPx * 0.45;
         ctx.drawImage(this.bank, -w * 0.2 + Math.sin(t * 0.006) * 15, horizon - h * 0.36, w * 1.4, h * 0.34);
@@ -293,7 +318,12 @@ export class MetroBackdrop {
             ctx.fillRect(sx - w * 0.5, sy - 1, w, 2);
         }
         this.drawSkyline(ctx, this.skyFar, 0, h * 0.9 + altPx * 0.34);
-        // birds over the city
+        this.drawBirds(ctx, altPx);
+        this.drawSkyline(ctx, this.skyNear, 1, h * 0.99 + altPx * 0.62);
+    }
+    /** birds over the city */
+    drawBirds(ctx, altPx) {
+        const t = this.t;
         ctx.strokeStyle = 'rgba(40,30,50,0.8)';
         ctx.lineWidth = 1.2;
         for (const f of this.flocks) {
@@ -307,7 +337,10 @@ export class MetroBackdrop {
                 ctx.stroke();
             }
         }
-        this.drawSkyline(ctx, this.skyNear, 1, h * 0.99 + altPx * 0.62);
+    }
+    /** the cloud deck crossed during the climb, the fog inside it, then the sea of clouds below */
+    drawCloudDeck(ctx, altPx) {
+        const { w, h, t } = this;
         // crossing the cloud deck: clouds above -> inside the fog -> a sea of clouds below
         const k = altPx / (h * 1.6); // 1 = we are inside the cloud layer
         if (k < 0.85) {
