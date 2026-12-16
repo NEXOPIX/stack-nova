@@ -1,5 +1,6 @@
 import { WorldIds } from '../../core/ids.js';
 import { MetroBackdrop } from './MetroBackdrop.js';
+import { ModernePlate } from './ModernePlate.js';
 import { MetroArchitecture } from './MetroArchitecture.js';
 /** VILLE MODERNE: contemporary city at golden hour, night above the clouds. */
 export class MetroWorld {
@@ -13,6 +14,7 @@ export class MetroWorld {
             bank: 'metropolis',
         };
         this.backdrop = new MetroBackdrop();
+        this.plate = new ModernePlate();
         this.arch = new MetroArchitecture();
         this.styles = new Map();
         this.t = 0;
@@ -23,6 +25,7 @@ export class MetroWorld {
         this.h = h;
         this.q = quality;
         this.backdrop.resize(w, h, dpr, quality);
+        this.plate.load();
     }
     update(dt, _view) {
         this.t += dt;
@@ -47,12 +50,19 @@ export class MetroWorld {
         this.arch.paint(g, w, h, index, kind, st, x0, u);
         return true;
     }
-    /** a granite plaza with trees, lamps and a street with traffic at the front */
+    /**
+     * The painted building platform (ModernePlate), its slab's front edge on the plaza's; until it is loaded, a granite
+     * plaza with trees, lamps and a street with traffic at the front.
+     */
     drawGround(ctx, view, bw, depth) {
         const p = view.proj;
         const x0 = -bw * 1.25, x1 = bw * 1.25;
         const z0 = -3200, z1 = depth + 6000;
         const yTop = 0, yBot = -bw * 0.12;
+        if (this.plate.ready) {
+            this.plate.draw(ctx, p.sx(x0, z0), p.sx(x1, z0), p.sy(yTop, z0), this.h, this.t, this.q);
+            return;
+        }
         if (p.sy(yTop, z0) > this.h + 20)
             return;
         const fl = p.sx(x0, z0), fr = p.sx(x1, z0), fy = p.sy(yTop, z0);

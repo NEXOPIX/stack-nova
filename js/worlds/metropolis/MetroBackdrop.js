@@ -17,6 +17,8 @@ export class MetroBackdrop {
         this.nextPlane = 4;
         this.flocks = [];
         this.nextFlock = 2;
+        this.skyFlocks = [];
+        this.nextSkyFlock = 1.5;
         this.aviation = [];
         this.cars = [];
         this.scenery = new ModerneScenery();
@@ -226,6 +228,36 @@ export class MetroBackdrop {
         for (const f of this.flocks)
             f.x += f.vx * dt;
         this.flocks = this.flocks.filter((f) => f.x > -120 && f.x < this.w + 120);
+        // the painted decor's flocks: they cross the sky visible on the screen, whatever the height, at three depths
+        this.nextSkyFlock -= dt;
+        if (this.nextSkyFlock <= 0 && this.skyFlocks.length < (this.q === 0 ? 1 : 3)) {
+            const dir = this.rng.next() < 0.5 ? 1 : -1;
+            const d = [0.55, 0.8, 1.1][Math.floor(this.rng.next() * 3)];
+            this.skyFlocks.push({ x: dir > 0 ? -60 : this.w + 60, y: this.h * this.rng.range(0.08, 0.62), v: dir * this.rng.range(16, 28) * (0.6 + 0.4 * d), n: 5 + Math.floor(this.rng.next() * 5), ph: this.rng.next() * 6, d });
+            this.nextSkyFlock = this.rng.range(4, 9);
+        }
+        for (const f of this.skyFlocks)
+            f.x += f.v * dt;
+        this.skyFlocks = this.skyFlocks.filter((f) => f.x > -160 && f.x < this.w + 160);
+    }
+    /** flocks in V formation (the Médiéval world's drawing), scaled and veiled by their distance */
+    drawSkyFlocks(ctx, night) {
+        const t = this.t;
+        for (const f of this.skyFlocks) {
+            const dir = Math.sign(f.v), k = f.d;
+            ctx.strokeStyle = `rgba(${Math.round(60 - 30 * night)},${Math.round(46 - 20 * night)},${Math.round(64 - 10 * night)},${(0.4 + 0.35 * k).toFixed(3)})`;
+            ctx.lineWidth = 1.2 * k;
+            for (let i = 0; i < f.n; i++) {
+                const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+                const bx = f.x - dir * row * 9 * k, by = f.y + side * row * 5 * k;
+                const flap = Math.sin(t * 7 + f.ph + i) * 2.5 * k;
+                ctx.beginPath();
+                ctx.moveTo(bx - 4 * k, by - flap);
+                ctx.quadraticCurveTo(bx - 2 * k, by - 2 * k, bx, by);
+                ctx.quadraticCurveTo(bx + 2 * k, by - 2 * k, bx + 4 * k, by - flap);
+                ctx.stroke();
+            }
+        }
     }
     draw(ctx, view) {
         const { w, h, t } = this;
@@ -234,7 +266,7 @@ export class MetroBackdrop {
         if (this.scenery.ready) {
             this.scenery.draw(ctx, altPx, night, t, {
                 afterSky: () => { this.drawStars(ctx, altPx, night); this.drawPlanes(ctx, altPx); },
-                afterFar: () => this.drawBirds(ctx, altPx),
+                afterFar: () => this.drawSkyFlocks(ctx, night),
             });
             this.drawCloudDeck(ctx, altPx);
             return;
@@ -268,7 +300,8 @@ export class MetroBackdrop {
     drawPlanes(ctx, altPx) {
         const t = this.t;
         for (const p of this.planes) {
-            const y = p.y + altPx * 0.08;
+            // painted decor: planes stay in the sky visible at any height (the procedural one keeps its former motion)
+            const y = p.y + (this.scenery.ready ? Math.min(altPx * 0.08, this.h * 0.2) : altPx * 0.08);
             if (p.trail) {
                 const tg = ctx.createLinearGradient(p.x, y, p.x - Math.sign(p.vx) * 160, y);
                 tg.addColorStop(0, 'rgba(255,236,220,0.55)');
