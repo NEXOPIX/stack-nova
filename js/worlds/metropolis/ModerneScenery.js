@@ -5,9 +5,9 @@
  * volumetric clouds and thin clouds (repeated upward without end), the far skyline with its mountains, the near
  * skyline and the rooftop terraces in front. The city is seen from above, as before: the far skyline at the
  * horizon behind the plaza, rows of buildings receding in the haze, the near skyline below the street, the
- * terraces at the bottom of the screen. Climbing (0.24.7) leaves the city: it is finite and stays below, a layer of
- * clouds forms under the horizon, then the horizon itself sinks under the clouds: high up, only the sky, its
- * clouds (endless), the birds, the planes and the stars. Night: the painted sunset fades away, the stars come.
+ * terraces at the bottom of the screen. Climbing leaves the city: it is finite and stays below, each layer at the
+ * speed of its depth; the far city goes last, under the cloud deck and the sea of clouds (0.24.8): high up, only
+ * the sky, its clouds (endless, always above the horizon), the birds, the planes and the stars. Night: the painted sunset fades away, the stars come.
  * Every layer is drawn at one scale (1 px of the art = 1/1400 of the screen height: never enlarged on a phone or a
  * computer, ×1.1 at most on an iPad), never stretched, repeated sideways with its two tiles A and B in an irregular
  * order (A A B A B B …: both start and end on the same joint, so any order joins without a seam), and continued
@@ -22,21 +22,27 @@ const FILES = [
 /** screen height in art pixels: the scale of every layer */
 const SCENE = 1400;
 /**
- * parallax: share of the camera climb each layer moves by. The city is finite and stays below: its rows of
- * buildings (the far ones slower), the near skyline and the terraces all leave the screen as we climb, never
- * repeated. The horizon (painted sunset and far skyline) first stays near eye level, then sinks under the clouds:
- * see sink(). The clouds above repeat without end.
+ * parallax: share of the camera climb each layer moves by, from the deepest to the nearest (0.24.8): the sky's
+ * clouds 10-14 %, the far city with its painted sunset 25 % (as the far landscapes of the other worlds: it no longer
+ * follows the player), the rows of buildings 28-48 %, the near skyline 62 %, the terraces 100 %. The city is finite
+ * and stays below; it leaves the screen as we climb, the far city last, under the clouds (see sink()). The clouds of
+ * the sky repeat without end, always above the horizon.
  */
 const SPEED = { cloudsBig: 0.14, cloudsThin: 0.1, near: 0.62, front: 1 };
 /**
- * the horizon's speed: 6 % at first, then from 0.7 to 1.6 screen heights up it speeds up to 70 % and sinks under
- * the clouds: below the screen before 2 screen heights up
+ * the far city's speed (with its painted sunset): 25 % from the ground, then from 1.2 to 1.8 screen heights up it
+ * speeds up to 60 %: it is under the sea of clouds, then below the screen, before 2 screen heights up
  */
-const HZ = { v0: 0.06, v1: 0.7, a0: 0.7, a1: 1.6 };
+const HZ = { v0: 0.25, v1: 0.6, a0: 1.2, a1: 1.8 };
 /** the rows of buildings in the haze: how many, and their speeds (the farthest, at the top, the slowest) */
-const CITY_ROWS = 6, ROW_SPEED0 = 0.4, ROW_SPEED_STEP = 0.04;
-/** the cloud layer that forms under the horizon while we climb (fully there from 1.1 screen heights up) */
-const LOW_CLOUDS = { from: 0.25, to: 1.1, speed: 0.2 };
+const CITY_ROWS = 6, ROW_SPEED0 = 0.28, ROW_SPEED_STEP = 0.04;
+/**
+ * the plain of the far city under its skyline: rows of the veiled buildings, drawn smaller (uniform scale: far
+ * away, never stretched), each row shifted sideways, their roofs against the sky and their feet in the haze. Part of
+ * the far city, it moves with it, a fixed number of rows (enough to reach the bottom of the screen at the ground),
+ * so the space between the far city and the nearer rows of buildings is never an empty band
+ */
+const PLAIN_SCALE = 0.42, PLAIN_STEP = 0.3;
 /**
  * at the ground, as a share of the screen height: bottom of the sky, of the far skyline; top of the middle row
  * (the near buildings veiled by the haze, between the horizon and the street) and of the near skyline (below the
@@ -144,8 +150,8 @@ export class ModerneScenery {
         }
         // cloud strips higher and higher up, without end: volumetric and thin ones, each series at its own speed and
         // spacing, every strip shifted sideways and drifting slowly; thinner towards night
-        this.strips(ctx, 'nuages-volume', SPEED.cloudsBig, 1.9, h * 0.06, s, altPx, night, t, 0);
-        this.strips(ctx, 'nuages-fins', SPEED.cloudsThin, 2.6, h * 0.02, s, altPx, night, t, 1);
+        this.strips(ctx, 'nuages-volume', SPEED.cloudsBig, 1.9, h * 0.06, s, altPx, night, t, 0, skyTop);
+        this.strips(ctx, 'nuages-fins', SPEED.cloudsThin, 2.6, h * 0.02, s, altPx, night, t, 1, skyTop);
         // night falls on the sky and its clouds (the stars are drawn over it, by the hook)
         if (night > 0.01) {
             ctx.fillStyle = `rgba(6,9,28,${(night * 0.62).toFixed(3)})`;
@@ -157,8 +163,17 @@ export class ModerneScenery {
         const far = I('skyline-lointaine-a');
         const fh = far.naturalHeight * s;
         const farBottom = h * FAR_BOTTOM + sink;
-        this.row(ctx, 'skyline-lointaine', farBottom - fh, s, w * 0.13, 5, t);
         this.fill(ctx, farBottom - 18 * s, GROUND.far, haze, hazeDeep, night);
+        const ps = s * PLAIN_SCALE;
+        const ph = I('skyline-milieu-a').naturalHeight * ps, pStep = ph * PLAIN_STEP;
+        const copies = Math.ceil((h * (1 - FAR_BOTTOM) + ph) / pStep) + 1;
+        for (let i = 1; i <= copies; i++) { // back to front: the farther rows (higher) first
+            const y = farBottom - ph * 0.55 + (i - 1) * pStep;
+            if (y > h)
+                break;
+            this.row(ctx, 'skyline-milieu', y, ps, w * 0.13 + i * 0.37 * I('skyline-milieu-a').naturalWidth * ps, 21 + i * 3, t, false);
+        }
+        this.row(ctx, 'skyline-lointaine', farBottom - fh, s, w * 0.13, 5, t);
         hooks.afterFar();
         // ---- the city between the horizon and the street, in the haze: a fixed number of rows of buildings receding
         // (each shifted sideways, its foot dissolved into the haze), the farthest moving the slowest. They are placed
@@ -172,8 +187,6 @@ export class ModerneScenery {
                 continue;
             this.row(ctx, 'skyline-milieu', y, s, w * 0.37 + ((j * 0.37) % 1 + 1) * 0.5 * mh * 3.2, 13 - j * 5, t);
         }
-        // ---- a layer of clouds forms under the horizon while we climb, over the city receding below
-        this.lowClouds(ctx, farBottom, s, altPx, night, t);
         // ---- the near skyline, below the street
         const nearTop = h * NEAR_TOP + altPx * SPEED.near;
         this.row(ctx, 'skyline-proche', nearTop, s, -w * 0.21, 7, t);
@@ -205,23 +218,30 @@ export class ModerneScenery {
         return d;
     }
     /**
-     * one series of cloud strips above the horizon, without end upward: strip n (1, 2, 3 …) sits n spacings above
-     * the painted sky's top at the ground and moves at its own speed
+     * one series of cloud strips in the sky, without end upward: strip n sits n spacings above the painted sky's top
+     * at the ground and moves at its own speed. They are always above the horizon: as the painted sunset (the
+     * horizon) goes down faster than they do, the strips below it come into the sky it uncovers, fading in (never
+     * popping), and none is ever drawn under it
      */
-    strips(ctx, pre, sp, gap, lift, s, altPx, night, t, seed) {
+    strips(ctx, pre, sp, gap, lift, s, altPx, night, t, seed, skyTop) {
         const { w, h } = this;
         const a = this.img.get(`${pre}-a`);
         const iw = a.naturalWidth * s, ih = a.naturalHeight * s;
         const spacing = ih * gap;
         const base = h * SKY_BOTTOM - this.img.get('ciel-a').naturalHeight * s - lift + altPx * sp; // strip 0
-        const nLo = Math.max(1, Math.ceil((base - h) / spacing));
+        const nLo = Math.ceil((base - h) / spacing);
         const nHi = Math.floor((base + ih) / spacing);
         const fade = (1 - night * 0.55) * (this.q === 0 ? 0.85 : 1);
         if (fade <= 0.01)
             return;
-        ctx.globalAlpha = fade;
         for (let n = nLo; n <= nHi; n++) {
             const y = base - n * spacing;
+            // above the horizon only: a strip comes in as the painted sunset uncovers it
+            const room = skyTop + ih * 0.35 - (y + ih);
+            const k = smooth(0, ih * 0.9, room);
+            if (k <= 0.01)
+                continue;
+            ctx.globalAlpha = fade * k;
             const dir = (n + seed) % 3 === 1 ? -1 : 1;
             const drift = (((t * (seed ? 3.4 : 2.2) * dir + ((n * 0.37 + seed * 0.21) % 1) * iw) % iw) + iw) % iw;
             for (let k = -1, x = drift - iw; x < w; k++, x += iw) {
@@ -232,42 +252,8 @@ export class ModerneScenery {
         }
         ctx.globalAlpha = 1;
     }
-    /**
-     * the cloud layer under the horizon: rows of clouds, hanging from the horizon down, drifting down as we rise; they
-     * appear as we climb (none at the ground) and thin out near the horizon (no row pops in)
-     */
-    lowClouds(ctx, horizon, s, altPx, night, t) {
-        const { w, h } = this;
-        const k = smooth(LOW_CLOUDS.from * h, LOW_CLOUDS.to * h, altPx) * (1 - night * 0.45);
-        if (k <= 0.01 || horizon > h)
-            return;
-        const ih = this.img.get('nuages-volume-a').naturalHeight * s;
-        const spacing = ih * 0.55;
-        const off = (altPx * LOW_CLOUDS.speed) % spacing;
-        for (let i = 0;; i++) {
-            const y = horizon - ih * 0.6 + off + (i - 1) * spacing;
-            if (y > h)
-                break;
-            const near = smooth(horizon - ih * 0.4, horizon + spacing * 1.5, y + ih * 0.5); // thin near the horizon
-            const a = k * near;
-            if (a <= 0.01 || y + ih < 0)
-                continue;
-            ctx.globalAlpha = a;
-            const row = i - Math.floor((altPx * LOW_CLOUDS.speed) / spacing);
-            const pre = row % 2 ? 'nuages-fins' : 'nuages-volume';
-            const im = this.img.get(`${pre}-a`);
-            const rw = im.naturalWidth * s, rh = im.naturalHeight * s;
-            const drift = ((((row * 0.41) % 1) * rw + t * 1.6 * (row % 3 === 1 ? -1 : 1)) % rw + rw) % rw;
-            for (let kk = -1, x = drift - rw; x < w; kk++, x += rw) {
-                if (x + rw <= 0)
-                    continue;
-                ctx.drawImage(this.img.get(`${pre}-${pick(kk + row * 5, row + 17) ? 'b' : 'a'}`), x, y, rw + 0.5, rh);
-            }
-        }
-        ctx.globalAlpha = 1;
-    }
     /** a skyline / terrace layer: its A and B tiles in irregular order across the screen, the aviation lights */
-    row(ctx, pre, y, s, x0, seed, t) {
+    row(ctx, pre, y, s, x0, seed, t, lights = true) {
         const a = this.img.get(`${pre}-a`);
         const iw = a.naturalWidth * s, ih = a.naturalHeight * s;
         if (y > this.h || y + ih < 0)
@@ -279,7 +265,7 @@ export class ModerneScenery {
             const name = `${pre}-${pick(k, seed) ? 'b' : 'a'}`;
             ctx.drawImage(this.img.get(name), x, y, iw + 0.5, ih);
             const tips = TIPS[name];
-            if (tips && this.q > 0) {
+            if (tips && lights && this.q > 0) {
                 for (let i = 0; i < tips.length; i++) {
                     const [tx, ty] = tips[i];
                     if (Math.sin(t * 2 + i * 1.7 + k * 0.9) < 0.55)

@@ -392,14 +392,19 @@ export class MetroBackdrop {
             ctx.fillRect(0, 0, w, h);
         }
         if (k > 1) {
-            // sea of clouds: layered puffs receding to the horizon, lit by the last light
-            const top = h * Math.min(0.72, 0.5 + (k - 1) * 0.3);
+            // sea of clouds: layered puffs receding to the horizon, lit by the last light. 0.24.8: it rises from the
+            // bottom of the screen and fades in as we come out of the cloud layer (it used to appear at once, at
+            // mid-screen, at k = 1)
+            const rise = smoothstep(1, 1.25, k);
+            const top = h * (1.05 + (Math.min(0.72, 0.5 + (k - 1) * 0.3) - 1.05) * rise);
+            ctx.globalAlpha = smoothstep(1, 1.15, k);
             const drift = Math.sin(t * 0.004) * 25;
             ctx.drawImage(this.deck, -w * 0.25 + drift, top - h * 0.12, w * 1.5, h * 0.32);
             ctx.drawImage(this.deck, -w * 0.4 - drift, top + h * 0.06, w * 1.8, h * 0.4);
             // shading of the sea of clouds below its first puffs: fades in (no straight line across the screen)
             bandBelow(ctx, w, top + h * 0.12, h, h * 0.1, [150, 140, 196, 0.55], [70, 70, 124, 0.95]);
             ctx.drawImage(this.deck, -w * 0.3 + drift * 0.5, top + h * 0.3, w * 1.6, h * 0.45);
+            ctx.globalAlpha = 1;
         }
     }
     paintFar(altPx, night) {
