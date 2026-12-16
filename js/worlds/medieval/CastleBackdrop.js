@@ -1,6 +1,7 @@
 import { Rng } from '../../gameplay/rng.js';
 import { Noise2D, makeCanvas, smoothstep } from '../../render/noise.js';
 import { bandBelow, groundBelow } from '../../render/decor.js';
+import { AubefortScenery } from './AubefortScenery.js';
 export class CastleBackdrop {
     constructor() {
         this.w = 1;
@@ -16,6 +17,7 @@ export class CastleBackdrop {
         this.nextFlock = 2;
         this.mill = { x: 0.78, y: 0 };
         this.millSize = 5;
+        this.scenery = new AubefortScenery();
     }
     resize(w, h, dpr, q) {
         this.w = w;
@@ -34,6 +36,7 @@ export class CastleBackdrop {
         this.stars = this.buildStars();
         this.moon = this.buildMoon();
         this.flocks = [];
+        this.scenery.resize(w, h, q);
     }
     layerH(f, cap) { return Math.min(this.h * f, this.unit * cap); }
     /* ================================================================ builders */
@@ -231,7 +234,7 @@ export class CastleBackdrop {
                 else
                     d *= smoothstep(0.0, 0.16, 1 - v + (f - 0.5) * 0.35);
                 if (kind === 'deck')
-                    d *= 1 - smoothstep(0.9, 1, v); // nothing left on the last rows: the edge of the image never shows as a line
+                    d *= (1 - smoothstep(0.9, 1, v)) * smoothstep(0, 0.12, v); // nothing on the first and last rows: the edges of the image never show as a line
                 const lit = Math.min(1, Math.max(0, 0.4 + (1 - v) * 0.45 + u * 0.25 + (f - 0.5) * 0.6));
                 const i = (y * cw + x) * 4;
                 // golden-hour: lilac shadows, peach-gold light
@@ -288,15 +291,28 @@ export class CastleBackdrop {
         this.flocks = this.flocks.filter((f) => f.x > -160 && f.x < this.w + 160);
     }
     draw(ctx, view) {
-        const { w, h, t } = this;
+        const { w, h } = this;
         const altPx = Math.max(0, view.altitude * view.proj.s0);
         const dusk = smoothstep(h * 1.2, h * 2.4, altPx);
+        const painted = this.scenery.ready;
+        if (painted) {
+            this.scenery.draw(ctx, altPx);
+            this.drawNight(ctx, dusk);
+            this.drawFlocks(ctx, altPx);
+            this.drawClouds(ctx, altPx);
+            return;
+        }
         if (this.t - this.farAt > 0.25 || Math.abs(altPx - this.farAlt) > 1.5) {
             this.farAt = this.t;
             this.farAlt = altPx;
             this.paintFar(dusk);
         }
         ctx.drawImage(this.far, 0, 0, w, h);
+        this.drawNight(ctx, dusk);
+        this.drawProceduralLand(ctx, altPx, dusk);
+    }
+    drawNight(ctx, dusk) {
+        const { w, h } = this;
         if (dusk > 0.02) {
             ctx.globalAlpha = dusk * 0.85;
             ctx.drawImage(this.stars, 0, 0, w, h);
@@ -310,6 +326,10 @@ export class CastleBackdrop {
             ctx.arc(w * 0.34, h * 0.28, 1.8, 0, Math.PI * 2);
             ctx.fill();
         }
+    }
+    /** the procedural sun, ridges, fields, windmill, birds and village (fallback while the painted decor loads) */
+    drawProceduralLand(ctx, altPx, dusk) {
+        const { w, h, t } = this;
         // low golden sun on the right
         const sx = w * 0.82, sy = h * 0.34 + altPx * 0.25;
         if (sy - this.unit * 0.3 < h) {
@@ -357,7 +377,14 @@ export class CastleBackdrop {
                 ctx.fill();
             }
         }
-        // flocks in V formation
+        this.drawFlocks(ctx, altPx);
+        const vBase = h * 0.76 + altPx * 0.62;
+        this.drawLayer(ctx, this.village, vBase);
+        this.drawClouds(ctx, altPx);
+    }
+    /** flocks in V formation */
+    drawFlocks(ctx, altPx) {
+        const { h, t } = this;
         for (const f of this.flocks) {
             const y = f.y + altPx * 0.35;
             if (y > h + 20)
@@ -376,8 +403,10 @@ export class CastleBackdrop {
                 ctx.stroke();
             }
         }
-        const vBase = h * 0.76 + altPx * 0.62;
-        this.drawLayer(ctx, this.village, vBase);
+    }
+    /** the cloud deck crossed during the climb, the fog inside it, then the sea of clouds below */
+    drawClouds(ctx, altPx) {
+        const { w, h, t } = this;
         const k = altPx / (h * 1.6);
         if (k < 0.85) {
             const base = h * (-0.25 + 0.6 * Math.max(0, k) / 0.85);
