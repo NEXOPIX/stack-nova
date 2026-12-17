@@ -1,0 +1,117 @@
+{
+ "id": "link.world.metropolis.avenue-s",
+ "w": 925,
+ "h": 615,
+ "states": 2,
+ "origin": [
+  858.2,
+  -374.4
+ ],
+ "ground": [
+  858.2,
+  -141.4
+ ],
+ "unitPx": 73.678,
+ "axes": {
+  "x": [
+   52.1,
+   23.3
+  ],
+  "y": [
+   -52.1,
+   23.3
+  ],
+  "z": [
+   0,
+   -65.9
+  ]
+ },
+ "anchors": [
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    714.9,
+    83.2
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    704.5,
+    148.5
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    558.6,
+    153.1
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    548.2,
+    218.4
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    402.3,
+    223
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    391.9,
+    288.3
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    246.1,
+    292.9
+   ]
+  },
+  {
+   "kind": "spot",
+   "from": 1,
+   "to": 99,
+   "color": "#ffe7c0",
+   "at": [
+    235.6,
+    358.2
+   ]
+  }
+ ],
+ "files": {
+  "full": "s{n}.webp",
+  "half": "s{n}@half.webp",
+  "glow": "s{n}-glow.webp",
+  "glowHalf": "s{n}-glow@half.webp"
+ }
+}

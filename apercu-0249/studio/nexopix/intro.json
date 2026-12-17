@@ -1,0 +1,92 @@
+{
+ "name": "NEXOPIX intro",
+ "logoSize": [
+  1254,
+  1254
+ ],
+ "background": "#01011b",
+ "layers": {
+  "particles": {
+   "x": 851,
+   "y": 160,
+   "w": 145,
+   "h": 158,
+   "file": "layers/particles.webp"
+  },
+  "ring": {
+   "x": 253,
+   "y": 224,
+   "w": 768,
+   "h": 389,
+   "file": "layers/ring.webp"
+  },
+  "n": {
+   "x": 410,
+   "y": 225,
+   "w": 441,
+   "h": 402,
+   "file": "layers/n.webp"
+  },
+  "wordmark": {
+   "x": 75,
+   "y": 650,
+   "w": 1106,
+   "h": 177,
+   "file": "layers/wordmark.webp"
+  },
+  "tagline": {
+   "x": 90,
+   "y": 846,
+   "w": 1075,
+   "h": 52,
+   "file": "layers/tagline.webp"
+  },
+  "pad": {
+   "x": 0,
+   "y": 919,
+   "w": 1252,
+   "h": 335,
+   "file": "layers/pad.webp"
+  },
+  "btn-yellow": {
+   "x": 679,
+   "y": 947,
+   "w": 31,
+   "h": 32,
+   "file": "layers/btn-yellow.webp"
+  },
+  "btn-cyan": {
+   "x": 659,
+   "y": 970,
+   "w": 29,
+   "h": 32,
+   "file": "layers/btn-cyan.webp"
+  },
+  "btn-green": {
+   "x": 702,
+   "y": 971,
+   "w": 29,
+   "h": 31,
+   "file": "layers/btn-green.webp"
+  },
+  "btn-magenta": {
+   "x": 680,
+   "y": 992,
+   "w": 30,
+   "h": 33,
+   "file": "layers/btn-magenta.webp"
+  }
+ },
+ "final": {
+  "file": "logo-final.webp",
+  "x": 55,
+  "y": 140,
+  "w": 1146,
+  "h": 949
+ },
+ "audio": {
+  "music": "audio/nexopix-music.mp3",
+  "sfx": "audio/nexopix-sfx.mp3",
+  "sfxFirstSound": 0.1003
+ }
+}

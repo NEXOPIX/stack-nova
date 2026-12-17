@@ -1,0 +1,266 @@
+{
+ "id": "building.world.medieval.village",
+ "w": 1144,
+ "h": 992,
+ "states": 7,
+ "night": [
+  5,
+  6
+ ],
+ "origin": [
+  571.7,
+  438.1
+ ],
+ "ground": [
+  571.7,
+  671.1
+ ],
+ "unitPx": 73.678,
+ "axes": {
+  "x": [
+   52.1,
+   23.3
+  ],
+  "y": [
+   -52.1,
+   23.3
+  ],
+  "z": [
+   0,
+   -65.9
+  ]
+ },
+ "anchors": [
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#2a4bb0",
+   "at": [
+    571.7,
+    66.9
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#b8232b",
+   "at": [
+    144.5,
+    360.1
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#b8232b",
+   "at": [
+    998.9,
+    360.1
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#2a4bb0",
+   "at": [
+    571.7,
+    702
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#b8232b",
+   "at": [
+    311.2,
+    508.7
+   ]
+  },
+  {
+   "kind": "flag",
+   "from": 5,
+   "to": 99,
+   "color": "#b8232b",
+   "at": [
+    405,
+    550.6
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 6,
+   "to": 99,
+   "at": [
+    312.2,
+    689.3
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    387.2,
+    722.8
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    381,
+    539.8
+   ],
+   "hidden": true
+  },
+  {
+   "kind": "smoke",
+   "from": 5,
+   "to": 99,
+   "at": [
+    681.1,
+    318.3
+   ]
+  },
+  {
+   "kind": "smoke",
+   "from": 5,
+   "to": 99,
+   "at": [
+    826.9,
+    396.6
+   ]
+  },
+  {
+   "kind": "smoke",
+   "from": 5,
+   "to": 99,
+   "at": [
+    321.6,
+    355.4
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 6,
+   "to": 99,
+   "at": [
+    693.6,
+    592.6
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    356,
+    648.1
+   ],
+   "hidden": true
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    537.8,
+    763.2
+   ],
+   "hidden": true
+  },
+  {
+   "kind": "smoke",
+   "from": 5,
+   "to": 99,
+   "at": [
+    556,
+    683.9
+   ]
+  },
+  {
+   "kind": "lantern",
+   "from": 5,
+   "to": 99,
+   "at": [
+    582.1,
+    668.9
+   ],
+   "hidden": true
+  },
+  {
+   "kind": "lantern",
+   "from": 5,
+   "to": 99,
+   "at": [
+    563.9,
+    544.2
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 6,
+   "to": 99,
+   "at": [
+    329.9,
+    499.9
+   ],
+   "hidden": true
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    905.6,
+    681.2
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    718.1,
+    765
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 6,
+   "to": 99,
+   "at": [
+    216.9,
+    671.8
+   ]
+  },
+  {
+   "kind": "torch",
+   "from": 5,
+   "to": 99,
+   "at": [
+    693.6,
+    446.3
+   ],
+   "hidden": true
+  }
+ ],
+ "files": {
+  "full": "s{n}.webp",
+  "half": "s{n}@half.webp",
+  "glow": "s{n}-glow.webp",
+  "glowHalf": "s{n}-glow@half.webp"
+ },
+ "filesNight": {
+  "full": "nuit/s{n}.webp",
+  "half": "nuit/s{n}@half.webp",
+  "glow": "nuit/s{n}-glow.webp",
+  "glowHalf": "nuit/s{n}-glow@half.webp"
+ }
+}
