@@ -16,7 +16,7 @@
  * - Player data is never touched: saves live in localStorage / IndexedDB, not in these caches.
  *   On activation we delete ONLY our own old caches (prefix "apercu0249-").
  */
-const VERSION = 'bf669926b5';
+const VERSION = 'bf669926b5-themes1';
 const AUDIO_VERSION = '1a15d43581';
 const CITY_VERSION = 'a26be3e7fa';
 const APP_CACHE = `apercu0249-app-${VERSION}`;
