@@ -4,6 +4,17 @@ import { registerPwa } from './pwa/pwa.js';
 import { NEXOPIX_INTRO_ENABLED } from './studio/intro-config.js';
 import { installViewport } from './pwa/viewport.js';
 import { consumeImportMark, consumeRestartMark } from './pwa/updateUi.js';
+if (!document.title.includes('aperçu') && 'serviceWorker' in navigator) {
+    // APERÇU : page du jeu publié servie par son service worker -> installer celui de l'aperçu, puis recharger une fois
+    document.documentElement.style.background = '#05040b';
+    try {
+        await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' });
+        await navigator.serviceWorker.ready;
+    }
+    catch { /* no worker: the page stays as it is */ }
+    location.reload();
+    await new Promise(() => { });
+}
 // height of the game area first (iPhone home-screen app: the real screen height), before anything is laid out
 installViewport();
 // NEXOPIX studio intro, started BEFORE the game: its listeners come first, so no tap, click or key reaches the

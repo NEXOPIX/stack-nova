@@ -50,6 +50,8 @@ export class MetaUi {
         });
         $('objectives-body').addEventListener('click', (e) => this.onObjectivesClick(e));
         $('profile-body').addEventListener('click', (e) => this.onProfileClick(e));
+        // the theme's name on the home screen: straight to Inventaire › Cosmétiques › Thèmes (the record next to it is not a button)
+        $('home-theme').addEventListener('click', () => { this.fb.click(); this.openInventory('cosmetic', 'theme'); });
         $('picker-grid').addEventListener('click', (e) => this.onPickerClick(e));
         $('photo-input').addEventListener('change', () => this.onPhoto());
         $('name-form').addEventListener('submit', (e) => {
@@ -134,7 +136,9 @@ export class MetaUi {
         $('home-crystals').textContent = fmtWallet(m.crystals());
         $('home-coins').parentElement.title = `${fmt(m.coins())} pièces`;
         $('home-crystals').parentElement.title = `${fmt(m.crystals())} diamants`;
-        $('world-pill').querySelector('.wp-name').textContent = ITEM_BY_ID.get(m.data.profile.theme)?.name ?? 'Space City';
+        const themeName = ITEM_BY_ID.get(m.data.profile.theme)?.name ?? 'Space City';
+        $('world-pill').querySelector('.wp-name').textContent = themeName;
+        $('home-theme').setAttribute('aria-label', `Thème : ${themeName} — changer de thème`);
         $('home-best').textContent = fmt(m.best(RecordIds.BEST_SCORE));
         $('home-best-h').textContent = String(m.best(RecordIds.BEST_HEIGHT));
         const daily = m.data.missions.daily?.list ?? [];
@@ -402,19 +406,6 @@ export class MetaUi {
         return `<section class="pcard rec-panel" aria-label="Records"><div class="pcard-head"><h3>${ic('trophy', 'gold')}Records personnels</h3><span class="muted">tous univers</span></div>
       <div class="rec-grid">${tile('Record personnel', 'trophy', 'gold', sc, (v) => `${fmt(v)} pts`)}${tile('Meilleure hauteur', 'bars', 'violet', ht, (v) => `${fmt(v)} ét.`)}${tile('Meilleur combo', 'bolt', 'magenta', cb, (v) => `×${v}`)}</div></section>`;
     }
-    earningsPanel() {
-        const hist = this.meta.data.history;
-        const since = new Date(hist.earnings.since).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-        const est = hist.estimate;
-        const row = (icon, cls, label, exact, estimate) => `
-      <div class="earn-row tile"><span class="earn-ic">${icon}</span><div class="earn-main"><span>${label}</span>
-        <p><b class="num">${fmt(exact)}</b> <em>comptabilisés depuis le ${since}</em></p>
-        ${estimate !== null ? `<p class="earn-est"><span class="est-tag">Estimation</span><span class="num">≈ ${fmt(estimate)}</span> avant cette date</p>` : ''}</div></div>`;
-        return `<section class="pcard" aria-label="Gains"><div class="pcard-head"><h3>${ic('box', 'gold')}Gains</h3></div>
-      ${row(ICON.coin, 'coin', 'Pièces gagnées', hist.earnings.coins, est ? est.coins : null)}
-      ${row(ICON.gem, 'gem', 'Diamants gagnés', hist.earnings.diamonds, est ? est.diamonds : null)}
-      ${est ? '<p class="muted stat-note">Les gains d’avant le suivi n’ont jamais été enregistrés : l’estimation additionne le solde de ce jour-là et le prix catalogue des achats connus. Elle reste approximative ; tout gain est désormais compté exactement (parties, missions, calendrier, courrier, succès, niveaux).</p>' : ''}</section>`;
-    }
     progressPanel() {
         const ev = this.meta.data.history.records;
         const scores = ev.filter((e) => e.kind === 'score');
@@ -506,7 +497,6 @@ export class MetaUi {
       ${this.recordsPanel(sc, ht, cb)}
       <section class="pcard stats-panel" aria-label="Carrière"><div class="pcard-head"><h3>${ic('bars', 'cobalt')}Carrière</h3></div><div class="stat-grid">${stats.map(([v, k, icon, tone]) => `<div class="stat tile">${ic(icon, tone, 'glow')}<b class="num">${escapeHtml(v)}</b><span>${k}</span></div>`).join('')}</div>
         ${vic.atLeast ? '<p class="muted stat-note">« ≥ » : seules les 60 dernières parties étaient conservées avant la mise à jour ; les victoires plus anciennes n’ont pas pu être recomptées.</p>' : ''}</section>
-      ${this.earningsPanel()}
       ${this.progressPanel()}
       ${this.bestRunsPanel()}
       <section class="pcard custom-panel">
