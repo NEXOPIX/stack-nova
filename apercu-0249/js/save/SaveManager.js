@@ -17,7 +17,7 @@ export function freshSave(now = Date.now()) {
             name: '', avatar: 'avatar.cap', frame: 'frame.none', banner: 'banner.nebula', title: 'title.none', badge: 'badge.none',
             skin: 'skin.classic', fxBuild: 'fxb.classic', fxBreak: 'fxx.classic', fxWin: 'fxw.classic', theme: 'theme.space',
         },
-        inventory: { owned: {}, bonuses: {}, how: {} },
+        inventory: { owned: { 'theme.space': 1, 'theme.metropolis': 1, 'theme.dino': 1, 'theme.cyber': 1, 'theme.medieval': 1 }, bonuses: {}, how: { 'theme.space': 'other', 'theme.metropolis': 'other', 'theme.dino': 'other', 'theme.cyber': 'other', 'theme.medieval': 'other' } }, /* APERÇU : tous les thèmes */
         loadout: { shield: false, boost: false },
         shop: { seen: {} },
         missions: { daily: null, weekly: null, dailyDoneThisWeek: { week: '', n: 0 } },
@@ -97,7 +97,7 @@ export function migrate(raw) {
         ...d,
         player: { ...base.player, ...d.player },
         profile: { ...base.profile, ...d.profile },
-        inventory: { owned: { ...(d.inventory?.owned ?? {}) }, bonuses: { ...(d.inventory?.bonuses ?? {}) }, how: { ...(d.inventory?.how ?? {}) } },
+        inventory: { owned: { 'theme.space': 1, 'theme.metropolis': 1, 'theme.dino': 1, 'theme.cyber': 1, 'theme.medieval': 1, ...(d.inventory?.owned ?? {}) }, bonuses: { ...(d.inventory?.bonuses ?? {}) }, how: { 'theme.space': 'other', 'theme.metropolis': 'other', 'theme.dino': 'other', 'theme.cyber': 'other', 'theme.medieval': 'other', ...(d.inventory?.how ?? {}) } }, /* APERÇU : tous les thèmes */
         loadout: { ...base.loadout, ...d.loadout },
         shop: { seen: { ...(d.shop?.seen ?? {}) } },
         missions: { ...base.missions, ...d.missions },
