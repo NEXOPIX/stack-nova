@@ -1,6 +1,10 @@
 import { Rng } from '../../gameplay/rng.js';
 import { Noise2D, makeCanvas, smoothstep } from '../../render/noise.js';
 import { bandBelow, groundBelow } from '../../render/decor.js';
+import { PrehistoireScenery } from './PrehistoireScenery.js';
+import { PrehistoireFx } from './PrehistoireFx.js';
+import { PrehistoirePteros } from './PrehistoirePteros.js';
+import { PrehistoirePlate } from './PrehistoirePlate.js';
 export class DinoBackdrop {
     constructor() {
         this.w = 1;
@@ -18,9 +22,16 @@ export class DinoBackdrop {
         this.nextPuff = 0;
         this.meteors = [];
         this.nextMeteor = 3;
-        this.grazers = [];
         /** volcano crater position in backdrop space (fraction of w, fraction of ranges height) */
         this.crater = { x: 0.2, y: 0 };
+        /** the painted decor (0.24.9) */
+        this.scenery = new PrehistoireScenery();
+        this.fx = new PrehistoireFx(this.scenery);
+        this.flyers = new PrehistoirePteros(this.scenery);
+        this.plate = new PrehistoirePlate(this.scenery);
+        // the smoke's textures and its column are made before the painted decor is shown (never during play)
+        this.scenery.onPrepare(() => this.fx.prepareTextures());
+        this.scenery.onPrepare(() => this.fx.warmUp());
     }
     resize(w, h, dpr, q) {
         this.w = w;
@@ -28,6 +39,9 @@ export class DinoBackdrop {
         this.dpr = dpr;
         this.q = q;
         this.unit = Math.min(w, h);
+        this.scenery.resize(w, h, q);
+        this.fx.setQuality(q);
+        this.flyers.setQuality(q);
         this.rng = new Rng(65);
         [this.far, this.farCtx] = makeCanvas(w * 0.5, h * 0.5);
         this.farAt = -1;
@@ -38,11 +52,6 @@ export class DinoBackdrop {
         this.deck = this.buildClouds(27, w * 1.5, h * 0.7, 0.33, 'deck');
         this.stars = this.buildStars();
         this.puffs = [];
-        this.grazers = [];
-        const n = q === 0 ? 2 : 4;
-        for (let i = 0; i < n; i++) {
-            this.grazers.push({ x: this.rng.range(0.05, 0.95), v: this.rng.range(0.003, 0.007) * (i % 2 ? 1 : -1), s: this.rng.range(0.8, 1.15), ph: this.rng.next() * 6, layer: i % 2 });
-        }
     }
     /* ================================================================ builders */
     rangeH() { return Math.min(this.h * 0.4, this.unit * 0.75); }
@@ -309,8 +318,13 @@ export class DinoBackdrop {
         return c;
     }
     /* ================================================================ update / draw */
-    update(dt) {
+    update(dt, view) {
         this.t += dt;
+        if (this.scenery.ready) {
+            this.fx.update(dt);
+            if (view)
+                this.flyers.update(dt, view);
+        }
         // pterosaurs
         this.nextPtero -= dt;
         if (this.nextPtero <= 0 && this.pteros.length < (this.q === 0 ? 1 : 3)) {
@@ -348,15 +362,17 @@ export class DinoBackdrop {
             m.y += m.vy * dt;
         }
         this.meteors = this.meteors.filter((m) => m.life < 1.2);
-        for (const g of this.grazers) {
-            g.x += g.v * dt;
-            if (g.x > 1.1)
-                g.x = -0.1;
-            if (g.x < -0.1)
-                g.x = 1.1;
-        }
+    }
+    /** 0 in the bright valley .. 1 in the dusk above the sea of clouds (painted decor) */
+    duskAt(view) {
+        const altPx = Math.max(0, view.altitude * view.proj.s0);
+        return smoothstep(this.h * 1.5, this.h * 2.8, altPx);
     }
     draw(ctx, view) {
+        if (this.scenery.ready) {
+            this.drawPainted(ctx, view);
+            return;
+        }
         const { w, h, t } = this;
         const altPx = Math.max(0, view.altitude * view.proj.s0);
         const dusk = smoothstep(h * 1.2, h * 2.4, altPx); // 0 bright valley .. 1 dusk above the clouds
@@ -418,7 +434,6 @@ export class DinoBackdrop {
         }
         const hBase = h * 0.72 + altPx * 0.45;
         this.drawLayer(ctx, this.hills, hBase);
-        this.drawGrazers(ctx, hBase, 0);
         // pterosaurs glide between the hills and the forest
         for (const p of this.pteros)
             this.drawPtero(ctx, p, altPx);
@@ -460,6 +475,52 @@ export class DinoBackdrop {
                 ctx.fillStyle = pg;
                 ctx.fillRect(px - r, py - r, r * 2, r * 2);
             }
+        }
+    }
+    /** the painted valley (0.24.9), back to front; the ground, the pterosaurs and the lianas: DinoWorld.drawGround */
+    drawPainted(ctx, view) {
+        const sc = this.scenery, fx = this.fx;
+        const f = sc.frame(view, this.t);
+        const dusk = this.duskAt(view);
+        sc.drawSky(ctx, f, dusk);
+        if (dusk > 0.02)
+            this.drawStars(ctx, f.altPx, dusk);
+        sc.drawSun(ctx, f, dusk);
+        sc.drawMountains(ctx, f);
+        sc.drawClouds(ctx, f, dusk);
+        sc.drawVolcano(ctx, f);
+        fx.drawLava(ctx, f);
+        fx.drawSmoke(ctx, f, dusk);
+        sc.drawCliffs(ctx, f);
+        fx.drawFalls(ctx, f);
+        sc.drawCanopy(ctx, f);
+        sc.drawJungle(ctx, f);
+        sc.drawValleyMist(ctx, f);
+        sc.drawSea(ctx, f, dusk);
+        if (!sc.fullColumn) {
+            // the animated layer covers only a column around the tower: the ground and the flyers across the width
+            this.flyers.draw(ctx, dusk);
+            this.plate.draw(ctx, view, sc.bw, this.t, this.q);
+        }
+    }
+    /** stars and falling meteors in the dusk above the sea of clouds */
+    drawStars(ctx, altPx, dusk) {
+        const h = this.h, w = this.w;
+        ctx.globalAlpha = dusk * 0.9;
+        ctx.drawImage(this.stars, 0, (altPx * 0.02) % h, w, h);
+        ctx.drawImage(this.stars, 0, ((altPx * 0.02) % h) - h, w, h);
+        ctx.globalAlpha = 1;
+        for (const m of this.meteors) {
+            const a = Math.sin(Math.PI * Math.min(1, m.life / 1.2)) * dusk;
+            const tg = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 0.25, m.y - m.vy * 0.25);
+            tg.addColorStop(0, `rgba(255,236,200,${a.toFixed(3)})`);
+            tg.addColorStop(1, 'rgba(255,180,120,0)');
+            ctx.strokeStyle = tg;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(m.x - m.vx * 0.25, m.y - m.vy * 0.25);
+            ctx.stroke();
         }
     }
     paintFar(altPx, dusk) {
@@ -507,43 +568,6 @@ export class DinoBackdrop {
             g.addColorStop(1, 'rgba(120,112,118,0)');
             ctx.fillStyle = g;
             ctx.fillRect(x - p.r, y - p.r, p.r * 2, p.r * 2);
-        }
-    }
-    /** long-necked herbivores walking slowly along the hills (generic silhouettes) */
-    drawGrazers(ctx, baseY, _layer) {
-        const d = Math.min(this.dpr, 2);
-        const ih = this.hills.height / d;
-        const top = baseY - ih;
-        if (top > this.h)
-            return;
-        ctx.fillStyle = 'rgba(52,70,56,0.85)';
-        for (const g of this.grazers) {
-            const x = -this.w * 0.075 + g.x * this.w * 1.15;
-            const y = top + ih * (g.layer ? 0.62 : 0.5);
-            const s = (g.layer ? 7 : 5) * g.s * Math.max(0.7, this.unit / 500);
-            const dir = Math.sign(g.v);
-            const step = Math.sin(this.t * 1.6 + g.ph) * s * 0.12;
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(dir, 1);
-            ctx.beginPath();
-            ctx.ellipse(0, -s * 0.9, s * 1.4, s * 0.7, 0, 0, Math.PI * 2); // body
-            ctx.fill();
-            ctx.beginPath(); // neck + head
-            ctx.moveTo(s * 0.9, -s * 1.2);
-            ctx.quadraticCurveTo(s * 1.8, -s * 2.2, s * 2.0, -s * 3.1);
-            ctx.lineTo(s * 2.45, -s * 3.15);
-            ctx.lineTo(s * 2.4, -s * 2.85);
-            ctx.quadraticCurveTo(s * 2.0, -s * 2.0, s * 1.3, -s * 0.7);
-            ctx.fill();
-            ctx.beginPath(); // tail
-            ctx.moveTo(-s * 1.2, -s * 1.1);
-            ctx.quadraticCurveTo(-s * 2.4, -s * 0.9, -s * 3.0, -s * 0.5);
-            ctx.quadraticCurveTo(-s * 2.2, -s * 0.6, -s * 1.2, -s * 0.6);
-            ctx.fill();
-            for (const [lx, ph] of [[-0.8, 1], [-0.4, -1], [0.5, -1], [0.9, 1]])
-                ctx.fillRect(s * lx + step * ph, -s * 0.6, s * 0.28, s * 0.6);
-            ctx.restore();
         }
     }
     drawPtero(ctx, p, altPx) {

@@ -25,9 +25,9 @@ export class DinoWorld {
         this.q = quality;
         this.backdrop.resize(w, h, dpr, quality);
     }
-    update(dt, _view) {
+    update(dt, view) {
         this.t += dt;
-        this.backdrop.update(dt);
+        this.backdrop.update(dt, view);
     }
     drawBackground(ctx, view) {
         this.backdrop.draw(ctx, view);
@@ -48,8 +48,21 @@ export class DinoWorld {
         this.arch.paint(g, w, h, index, kind, st, x0, u);
         return true;
     }
-    /** a grassy clearing: beaten-earth path, ferns and boulders, a campfire, a stream at the front */
+    /**
+     * the painted meadow by the lake (0.24.9: PrehistoirePlate), with the pterosaurs and the lianas; until the
+     * paintings are loaded (or if one fails), a grassy clearing: beaten-earth path, ferns and boulders, a campfire,
+     * a stream at the front
+     */
     drawGround(ctx, view, bw, depth) {
+        const sc = this.backdrop.scenery;
+        if (sc.ready) {
+            sc.bw = bw;
+            // the pterosaurs at the full frame rate when the animated layer covers the whole screen (else: the decor)
+            if (sc.fullColumn)
+                this.backdrop.flyers.draw(ctx, this.backdrop.duskAt(view));
+            this.backdrop.plate.draw(ctx, view, bw, this.t, this.q);
+            return;
+        }
         const p = view.proj;
         const x0 = -bw * 1.25, x1 = bw * 1.25;
         const z0 = -3200, z1 = depth + 6000;
