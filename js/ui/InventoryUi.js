@@ -26,9 +26,10 @@ const HOW_LABEL = {
     mission: 'Mission', calendar: 'Calendrier', chest: 'Courrier de la semaine', achievement: 'Succès', construction: 'Carrière', other: 'Récompense',
 };
 /**
- * Collection inventory: every cosmetic the player owns or can still get, grouped by category,
- * filtered by rarity and state, with collection progress and a detail sheet (provenance, equip).
- * It reads the existing inventory / ledger and equips through Meta — no parallel system.
+ * Inventory: ONLY what the player really owns (0.25: never the catalogue, never a locked or unbought item),
+ * grouped by category, filtered by rarity, with a detail sheet (provenance, equip). An item appears as soon as
+ * it is obtained and a bonus disappears when its last unit is used. It reads the existing inventory and equips
+ * through Meta — no parallel system. The shop stays the place to discover what can be obtained.
  */
 export class InventoryUi {
     constructor(ui, meta, fb, hooks) {
@@ -39,7 +40,6 @@ export class InventoryUi {
         this.cat = 'banner';
         this.sub = 'all';
         this.rarity = 'all';
-        this.state = 'all';
         this.detailId = null;
         $('inventory-body').addEventListener('click', (e) => this.onClick(e));
         $('item-body').addEventListener('click', (e) => this.onDetailClick(e));
@@ -49,7 +49,6 @@ export class InventoryUi {
         this.cat = cat;
         this.sub = sub;
         this.rarity = 'all';
-        this.state = 'all';
         this.ui.show('inventory');
     }
     /* ------------------------------------------------------------------ data */
@@ -65,68 +64,54 @@ export class InventoryUi {
         return ITEMS.filter((it) => types.includes(it.type) && !it.id.endsWith('.none') && it.id !== 'avatar.photo'
             && (!it.retired || w.owns(it.id)));
     }
+    /** what the player owns in a category (bonuses: those still in stock) */
+    ownedIn(cat, sub = 'all') {
+        return this.members(cat, sub).filter((it) => this.owns(it));
+    }
     owns(it) {
         return it.type === 'bonus' ? this.meta.wallet.bonusCount(it.id) > 0 : this.meta.wallet.owns(it.id);
     }
     isEquipped(it) {
         return it.type !== 'bonus' && this.meta.equipped(it.type) === it.id;
     }
-    /** collection progress: bonuses are consumables, not part of the collection count */
-    progress(cat) {
+    /** number of owned collectibles (bonuses are consumables, counted apart) */
+    ownedCount(cat) {
         const cats = cat ? [cat] : CATS.filter((c) => c.id !== 'bonus').map((c) => c.id);
-        let owned = 0;
-        let total = 0;
-        for (const c of cats) {
-            if (c === 'bonus')
-                continue;
-            const list = this.members(c).filter((it) => !it.retired);
-            total += list.length;
-            owned += list.filter((it) => this.meta.wallet.owns(it.id)).length;
-        }
-        return { owned, total };
+        return cats.filter((c) => c !== 'bonus').reduce((n, c) => n + this.ownedIn(c).length, 0);
     }
     /* ------------------------------------------------------------------ render */
     render() {
-        const all = this.progress();
-        const pct = all.total ? Math.round((all.owned / all.total) * 100) : 0;
-        let list = this.members(this.cat, this.sub);
-        if (this.rarity !== 'all')
-            list = list.filter((it) => it.rarity === this.rarity);
-        if (this.state === 'owned')
-            list = list.filter((it) => this.owns(it));
-        if (this.state === 'locked')
-            list = list.filter((it) => !this.owns(it));
-        list.sort((a, b) => Number(this.owns(b)) - Number(this.owns(a)) || RANK[a.rarity] - RANK[b.rarity] || a.name.localeCompare(b.name, 'fr'));
-        const present = new Set(this.members(this.cat, this.sub).map((it) => it.rarity));
-        const catP = this.progress(this.cat);
-        const photo = this.cat === 'avatar' && (this.state !== 'locked') && (this.rarity === 'all' || this.rarity === 'common')
-            ? this.photoCard() : '';
+        const total = this.ownedCount();
+        const owned = this.ownedIn(this.cat, this.sub);
+        let list = this.rarity === 'all' ? owned : owned.filter((it) => it.rarity === this.rarity);
+        list = [...list].sort((a, b) => Number(this.isEquipped(b)) - Number(this.isEquipped(a)) || RANK[a.rarity] - RANK[b.rarity] || a.name.localeCompare(b.name, 'fr'));
+        const present = RARITIES.filter((r) => owned.some((it) => it.rarity === r));
+        const photo = this.cat === 'avatar' && (this.rarity === 'all' || this.rarity === 'common') ? this.photoCard() : '';
+        const label = CATS.find((c) => c.id === this.cat).label;
         $('inventory-body').innerHTML = `
       <header class="panel-head inv-head">
         <h2>Inventaire</h2>
-        <div class="inv-total"><span class="num"><b>${all.owned}</b> / ${all.total}</span> objets de collection · <b class="num">${pct} %</b></div>
-        <span class="bar bar-cyan inv-bar"><i style="width:${pct}%"></i></span>
+        <div class="inv-total"><b class="num">${fmt(total)}</b> ${total > 1 ? 'objets possédés' : 'objet possédé'}</div>
       </header>
       <div class="seg-row inv-cats" role="tablist">${CATS.map((c) => {
-            const p = this.progress(c.id);
-            const count = c.id === 'bonus' ? this.bonusTotal() : `${p.owned}/${p.total}`;
+            const count = c.id === 'bonus' ? this.bonusTotal() : `${this.ownedCount(c.id)}`;
             return `<button class="tab inv-cat ${c.id === this.cat ? 'on' : ''}" role="tab" aria-selected="${c.id === this.cat}" data-cat="${c.id}">${ic(c.icon, c.tone)}<span>${c.label}</span><small class="num">${count}</small></button>`;
         }).join('')}</div>
       ${this.cat === 'cosmetic' ? `<div class="chip-row">${SUBS.map((s) => `<button class="tab mini-chip ${s.id === this.sub ? 'on' : ''}" data-sub="${s.id}">${s.label}</button>`).join('')}</div>` : ''}
-      ${this.cat !== 'bonus' ? `
-      <div class="inv-progress pcard">
-        <div class="inv-progress-top"><b>${CATS.find((c) => c.id === this.cat).label}</b><span class="num">${catP.owned} / ${catP.total}</span></div>
-        <span class="bar inv-bar"><i style="width:${catP.total ? Math.round((catP.owned / catP.total) * 100) : 0}%"></i></span>
-        <div class="rar-row">${RARITIES.filter((r) => present.has(r)).map((r) => {
-            const m = this.members(this.cat, this.sub).filter((it) => it.rarity === r && !it.retired);
-            const o = m.filter((it) => this.meta.wallet.owns(it.id)).length;
-            return `<button class="tab rar-chip rc-${r} ${this.rarity === r ? 'on' : ''}" data-rarity="${r}" aria-pressed="${this.rarity === r}"><i></i>${RARITY_LABEL[r]} <span class="num">${o}/${m.length}</span></button>`;
-        }).join('')}${this.rarity !== 'all' ? '<button class="tab rar-chip rc-all" data-rarity="all">Toutes</button>' : ''}</div>
-      </div>
-      <div class="segmented seg3" role="radiogroup" aria-label="État">
-        ${['all', 'owned', 'locked'].map((s) => `<button role="radio" aria-checked="${this.state === s}" data-state="${s}">${s === 'all' ? 'Tous' : s === 'owned' ? 'Possédés' : 'À obtenir'}</button>`).join('')}
-      </div>` : '<p class="muted inv-help">Les bonus se consomment en partie : leur quantité ne baisse que lorsque vous les utilisez.</p>'}
-      <div class="grid ${this.cat === 'banner' ? 'inv-grid-wide' : ''}">${photo}${list.map((it) => this.card(it)).join('') || '<p class="muted center inv-empty">Aucun objet ici.</p>'}</div>`;
+      ${this.cat !== 'bonus' && present.length > 1 ? `
+      <div class="rar-row inv-rar-row">${present.map((r) => `<button class="tab rar-chip rc-${r} ${this.rarity === r ? 'on' : ''}" data-rarity="${r}" aria-pressed="${this.rarity === r}"><i></i>${RARITY_LABEL[r]} <span class="num">${owned.filter((it) => it.rarity === r).length}</span></button>`).join('')}${this.rarity !== 'all' ? '<button class="tab rar-chip rc-all" data-rarity="all">Toutes</button>' : ''}</div>` : ''}
+      ${this.cat === 'bonus' && list.length ? '<p class="muted inv-help">Les bonus se consomment en partie : leur quantité ne baisse que lorsque vous les utilisez.</p>' : ''}
+      ${list.length || photo ? `<div class="grid ${this.cat === 'banner' ? 'inv-grid-wide' : ''}">${photo}${list.map((it) => this.card(it)).join('')}</div>` : this.empty(label)}`;
+    }
+    /** nothing owned here (yet): a clean empty state, the shop one tap away */
+    empty(label) {
+        const what = this.cat === 'cosmetic' && this.sub !== 'all' ? SUBS.find((s) => s.id === this.sub).label.toLowerCase() : label.toLowerCase();
+        return `<div class="inv-empty-state pcard">
+      <span class="inv-empty-ic">${ic(this.cat === 'bonus' ? 'bolt' : 'box', this.cat === 'bonus' ? 'gold' : 'violet', 'glow')}</span>
+      <b>${this.cat === 'bonus' ? 'Aucun bonus en stock' : `Aucun objet dans « ${escapeHtml(what)} »`}</b>
+      <p class="muted">${this.cat === 'bonus' ? 'Les bonus gagnés ou achetés apparaîtront ici.' : 'Les objets que vous obtenez apparaissent ici automatiquement.'}</p>
+      <button class="btn btn--nav" data-act="shop">${ic('bag', 'cyan')}Voir la boutique</button>
+    </div>`;
     }
     bonusTotal() {
         return `×${ITEMS.filter((i) => i.type === 'bonus').reduce((s, i) => s + this.meta.wallet.bonusCount(i.id), 0)}`;
@@ -282,11 +267,10 @@ export class InventoryUi {
             this.render();
             return;
         }
-        const st = pick('state');
-        if (st) {
+        if (t.closest('[data-act="shop"]')) {
             this.fb.click();
-            this.state = st;
-            this.render();
+            const cat = this.cat === 'bonus' ? 'bonus' : this.cat === 'cosmetic' ? (this.sub === 'theme' ? 'themes' : this.sub === 'title' || this.sub === 'badge' ? 'identity' : 'skins') : 'identity';
+            this.hooks.openShop(cat, cat === 'identity' ? (this.cat === 'cosmetic' ? this.sub : this.cat) : 'all');
             return;
         }
         if (t.closest('[data-act="photo"]')) {
