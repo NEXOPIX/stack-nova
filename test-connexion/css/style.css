@@ -28,3 +28,11 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .log .e { color: var(--bad); }
 .log .o { color: var(--ok); }
 #gsi-slot { min-height: 0; }
+.va { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.va li { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 0; border-top: 1px solid #2d2870; }
+.va-badge { grid-row: span 2; align-self: start; min-width: 78px; padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 11.5px; text-align: center; }
+.va-ok .va-badge { background: #143d2c; color: var(--ok); }
+.va-ko .va-badge { background: #4a1822; color: var(--bad); }
+.va-nt .va-badge { background: #3a3110; color: var(--gold); }
+.va-label { font-weight: 600; }
+.va-detail { color: var(--muted); font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; overflow-wrap: anywhere; }

@@ -2,6 +2,7 @@
 // Stockage : uniquement les clés « nxtest.* ». Réseau : uniquement le projet Supabase de TEST (et Google pour la méthode 2).
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, GOOGLE_CLIENT_ID } from './config.js';
 import { randomString, challengeS256, sha256Hex } from './pkce.js';
+import { initVerifApi } from './verif-api.js';
 
 // ------------------------------------------------------------------ 0. bonne page ?
 // Sur un appareil où le jeu publié est installé, son service worker (portée /stack-nova/) répond à la première visite
@@ -201,6 +202,17 @@ async function refresh(reason) {
 }
 $('refresh').addEventListener('click', () => refresh('à la demande'));
 
+// panneau « Vérifications API » : session renouvelée si elle expire dans moins d'une minute
+const verifApi = initVerifApi({
+  getSession: () => store.get(K.session),
+  ensureFresh: async () => {
+    const s = store.get(K.session);
+    if (s && s.expires_at - Math.floor(Date.now() / 1000) < 60) await refresh('avant les vérifications API');
+    return store.get(K.session);
+  },
+  log,
+});
+
 $('logout').addEventListener('click', async () => {
   const s = store.get(K.session);
   if (!s) { log('Déconnexion : aucune session ici'); return; }
@@ -221,6 +233,7 @@ $('copy').addEventListener('click', async () => {
     `Session : ${s ? `oui · ${s.method} · compte ${s.user.id.slice(0, 8)} · commencée dans ${s.started} · enregistrée dans ${s.ctx}` : 'non'}`,
     'Journal :',
     ...(store.get(K.log) ?? []).map((e) => `  ${e.t} [${e.kind} ${e.ctx}] ${e.msg}`),
+    ...verifApi.reportLines(),
   ];
   try { await navigator.clipboard.writeText(lines.join('\n')); $('copy-note').textContent = 'Rapport copié : collez-le dans la conversation.'; }
   catch { $('copy-note').textContent = 'Copie impossible ici : faites une capture d’écran.'; }
