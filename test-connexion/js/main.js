@@ -90,7 +90,19 @@ function saveSession(data, method, startedCtx) {
 // ------------------------------------------------------------------ 4. méthode 1 : redirection + PKCE
 const HERE = location.origin + location.pathname;
 
+// un seul départ à la fois : un second toucher pendant le départ remplacerait le secret PKCE du premier
+// (Google terminerait alors le premier départ avec un secret qui n'est plus le bon)
+const M1_LABEL = $('m1').textContent;
+let m1Busy = false;
+function m1Ready() { m1Busy = false; $('m1').disabled = false; $('m1').textContent = M1_LABEL; }
+window.addEventListener('pageshow', (e) => { if (e.persisted) m1Ready(); }); // retour arrière depuis Google
+
 $('m1').addEventListener('click', async () => {
+  const pending = store.get(K.pkce);
+  if (m1Busy || (pending && Date.now() - pending.t < 8000)) { log('Méthode 1 : second toucher ignoré (un départ est déjà en cours)'); return; }
+  m1Busy = true;
+  $('m1').disabled = true;
+  $('m1').textContent = 'Connexion en cours…';
   const verifier = randomString(48);
   store.set(K.pkce, { verifier, ctx: ctx.id, kind: standalone ? 'app' : 'web', t: Date.now() });
   const q = new URLSearchParams({ provider: 'google', redirect_to: HERE, code_challenge: await challengeS256(verifier), code_challenge_method: 's256' });
