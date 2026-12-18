@@ -1,0 +1,30 @@
+:root { color-scheme: dark; --bg: #0e0c22; --card: #1a1738; --ink: #e6e4ff; --muted: #a29fc8; --cyan: #46e3ff; --ok: #5fe3a1; --bad: #ff7a8a; --gold: #ffc446; }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, system-ui, sans-serif; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+main { max-width: 560px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 21px; margin: 8px 0 4px; }
+h2 { font-size: 16px; margin: 0 0 10px; color: var(--cyan); }
+.warn { margin: 0 0 14px; color: var(--gold); font-size: 13px; }
+.card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 0 0 14px; }
+dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 2px; }
+dt { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.mono { font-family: ui-monospace, Menlo, monospace; }
+.small { font-size: 12.5px; }
+.muted { color: var(--muted); }
+.state { font-weight: 700; margin: 0 0 4px; }
+.state.ok { color: var(--ok); }
+.state.bad { color: var(--bad); }
+.kind-app { color: var(--ok); font-weight: 700; }
+.kind-web { color: var(--gold); font-weight: 700; }
+.btn { display: block; width: 100%; min-height: 44px; margin: 8px 0; padding: 10px 12px; border: 0; border-radius: 12px; background: #2d2870; color: var(--ink); font: inherit; font-weight: 600; text-align: left; }
+.btn:active { background: #3b3590; }
+.btn:disabled { opacity: 0.45; }
+.btn.ghost { background: transparent; border: 1px solid #3b3590; }
+.btn.danger { background: transparent; border: 1px solid var(--bad); color: var(--bad); }
+.log { margin: 0 0 8px; padding-left: 20px; font-size: 12.5px; max-height: 260px; overflow: auto; }
+.log li { margin: 2px 0; overflow-wrap: anywhere; }
+.log .e { color: var(--bad); }
+.log .o { color: var(--ok); }
+#gsi-slot { min-height: 0; }

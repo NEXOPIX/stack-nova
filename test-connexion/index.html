@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; frame-src 'none'; connect-src 'self' https://yvjbxpzjpsfqnmgzegmv.supabase.co; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="nxtest" content="page de test NEXOPIX ID">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0c22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Test NEXOPIX">
+<title>Test connexion NEXOPIX ID</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Test de connexion NEXOPIX ID</h1>
+    <p class="warn">Page d'essai uniquement · projet Supabase de test · aucune donnée du jeu</p>
+  </header>
+
+  <section class="card" id="ctx-card">
+    <h2>Contexte</h2>
+    <dl>
+      <dt>Ouverte dans</dt><dd id="ctx-kind">…</dd>
+      <dt>Identifiant de ce contexte</dt><dd id="ctx-id" class="mono">…</dd>
+      <dt>Version iOS / navigateur</dt><dd id="ctx-ua" class="small">…</dd>
+    </dl>
+  </section>
+
+  <section class="card" id="session-card">
+    <h2>Session</h2>
+    <p id="session-state" class="state">…</p>
+    <dl id="session-details" hidden>
+      <dt>Compte (début de l'identifiant)</dt><dd id="s-user" class="mono"></dd>
+      <dt>Fournisseur</dt><dd id="s-provider"></dd>
+      <dt>Adresse (masquée)</dt><dd id="s-email"></dd>
+      <dt>Méthode</dt><dd id="s-method"></dd>
+      <dt>Connexion commencée dans le contexte</dt><dd id="s-started" class="mono"></dd>
+      <dt>Session enregistrée dans le contexte</dt><dd id="s-ctx" class="mono"></dd>
+      <dt>Expire</dt><dd id="s-exp"></dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Essais</h2>
+    <button id="m1" class="btn">Méthode 1 · Google par redirection (PKCE)</button>
+    <button id="m2" class="btn">Méthode 2 · Fenêtre Google (jeton d'identité)</button>
+    <p id="m2-note" class="small muted"></p>
+    <div id="gsi-slot"></div>
+    <button id="verify" class="btn ghost">Vérifier la session auprès de Supabase</button>
+    <button id="refresh" class="btn ghost">Renouveler la session maintenant</button>
+    <button id="logout" class="btn ghost">Se déconnecter</button>
+  </section>
+
+  <section class="card">
+    <h2>Journal</h2>
+    <ol id="log" class="log"></ol>
+    <button id="copy" class="btn">Copier le rapport</button>
+    <button id="wipe" class="btn danger">Effacer les données de cette page de test</button>
+    <p id="copy-note" class="small muted"></p>
+  </section>
+</main>
+</body>
+</html>
